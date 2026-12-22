@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Applee</title>
-<link rel="icon" href="/logo.png">
+<link rel="icon" href="logo.png">
+<script src="config.js"></script>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <style>
 :root{--bg:#fff;--side:#f5f4ee;--ink:#141413;--soft:#73726c;--line:#e5e4dd;--bubble:#f0eee6;--hover:#eceae1;--accent:#c8372d}
@@ -21,7 +22,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <button id="toggle" aria-label="Toggle sidebar" class="fixed top-3 left-3 z-30 w-6 h-5 rounded-md border-2" style="border-color:var(--ink)"><span class="block w-1.5 h-full border-r-2" style="border-color:var(--ink)"></span></button>
 <div id="backdrop" class="hidden fixed inset-0 z-10 bg-black/30 md:hidden"></div>
 <aside id="side" class="hidden fixed md:static inset-y-0 left-0 z-20 w-72 shrink-0 flex-col pt-14 px-2 pb-2 text-sm" style="background:var(--side);border-right:1px solid var(--line)">
-  <button id="newChat" class="text-left px-3 py-2 rounded-lg hv font-medium"><img src="/logo.png" alt="" class="inline w-5 h-5 mr-1 -mt-0.5"> New chat</button>
+  <button id="newChat" class="text-left px-3 py-2 rounded-lg hv font-medium"><img src="logo.png" alt="" class="inline w-5 h-5 mr-1 -mt-0.5"> New chat</button>
   <div class="px-3 pt-5 pb-1 text-xs soft">Recents</div>
   <div id="history" class="flex-1 overflow-auto"></div>
   <div class="flex items-center gap-3 px-3 py-3 border-t" style="border-color:var(--line)">
@@ -49,6 +50,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
   </div>
 </main>
 <script>
+const API = (window.APPLEE_API || 'http://localhost:3000').replace(/\/$/, '');
 const $ = id => document.getElementById(id), sleep = ms => new Promise(r => setTimeout(r, ms));
 const ICON = {
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
@@ -57,7 +59,7 @@ const ICON = {
   stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
   send: '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>' };
 const icon = (name, rot) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'i'); s.setAttribute('viewBox', '0 0 24 24'); s.innerHTML = ICON[name]; if (rot) s.style.transform = 'rotate(180deg)'; return s; };
-const logo = cls => { const i = document.createElement('img'); i.src = '/logo.png'; i.alt = ''; i.className = cls; return i; };
+const logo = cls => { const i = document.createElement('img'); i.src = 'logo.png'; i.alt = ''; i.className = cls; return i; };
 const el = (tag, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
 
 let shown = null, abort = null, chats = [], current = null, models = [], chosen = localStorage.getItem('model'), busy = false;
@@ -68,7 +70,7 @@ $('hello').replaceChildren(logo('mr-3 w-11 h-11 md:w-12 md:h-12 shrink-0'), `Goo
 $('send').replaceChildren(icon('send'));
 
 async function loadModels() {
-  try { models = await (await fetch('/models')).json(); } catch { models = []; }
+  try { models = await (await fetch(API + '/models')).json(); } catch { models = []; }
   if (!models.some(m => m.name === chosen)) chosen = models[0]?.name || null;
   const cur = models.find(m => m.name === chosen);
   $('pick').replaceChildren(chosen || 'No trained model', ...(cur ? [el('span', ' ' + cur.sentences + ' facts ▾', 'ml-1 opacity-70')] : [' ▾']));
@@ -134,7 +136,7 @@ async function ask(chat, q) {
   chat.messages.push(m); render();
   const t0 = Date.now(); abort = new AbortController();
   try {
-    const res = await fetch('/chat', { method: 'POST', body: JSON.stringify({ message: q, model: chosen }), signal: abort.signal });
+    const res = await fetch(API + '/chat', { method: 'POST', body: JSON.stringify({ message: q, model: chosen }), signal: abort.signal });
     if (!res.ok || !res.body) throw new Error('bad response');
     const reader = res.body.getReader(), dec = new TextDecoder(); let buf = '';
     for (;;) {
@@ -152,7 +154,7 @@ async function ask(chat, q) {
     }
   } catch (e) {
     if (e.name === 'AbortError') m.text = m.text || '(stopped)';
-    else m.text = m.text || 'Cannot reach the server. Check that node server.js is running.';
+    else m.text = m.text || 'Cannot reach the server. Check that the server is running (npm run server).';
   }
   m.pending = false; m.streaming = false; m.model = chosen; m.secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
   abort = null; save(); setBusy(false); render();
@@ -175,7 +177,7 @@ $('toggle').onclick = () => setSide($('side').classList.contains('hidden'));
 $('backdrop').onclick = () => setSide(false);
 $('newChat').onclick = () => { current = null; render(); $('input').focus(); };
 $('pick').onclick = () => $('menu').classList.toggle('hidden');
-$('retrain').onclick = () => alert('Training runs in your terminal:\n\nnode train.js\n\nThen reload this page.');
+$('retrain').onclick = () => alert('Training runs in your terminal:\n\nnpm run train\n\nThen reload this page.');
 document.addEventListener('click', e => { if (!$('menu').contains(e.target) && !$('pick').contains(e.target)) $('menu').classList.add('hidden'); });
 setBusy(false); loadModels(); render();
 </script>

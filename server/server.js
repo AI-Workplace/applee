@@ -1,4 +1,5 @@
-// node server.js   ->   http://localhost:3000   (PORT, HOST and PACE_MS can be set as environment variables)
+// Applee API.  npm start  ->  http://localhost:3000
+// Environment: PORT, HOST, PACE_MS (pause between steps, 0 = none), CORS_ORIGIN (default *)
 const http = require('http'), fs = require('fs'), path = require('path');
 const { words, answer } = require('./model');
 const PORT = Number(process.env.PORT || 3000), HOST = process.env.HOST || '127.0.0.1', PACE = Number(process.env.PACE_MS ?? 300), TOKEN_MS = Math.min(PACE, 30);
@@ -22,12 +23,12 @@ const models = () => (fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.end
 function reply(q, name) { // decides what to say, and the steps taken to get there
   const m = load(name);
   if (!q) return { steps: [], text: 'Type a question first.' };
-  if (!m) return { steps: [], text: 'That model has no weights yet. Run: node train.js' };
+  if (!m) return { steps: [], text: 'That model has no weights yet. Run: npm run train' };
   const known = [...new Set(words(q))].filter(w => m.vocab.includes(w));
   const steps = [`Read your question: “${q.slice(0, 60)}”`,
     known.length ? `Found ${known.length} ${known.length === 1 ? 'word' : 'words'} the model knows: ${known.join(', ')}` : 'None of your words are in this model’s vocabulary'];
   const hits = known.length ? answer(m, q) : null;
-  if (!hits) return { steps: [...steps, 'No trained sentence covered enough of the question'], text: `I haven’t learned that in “${name}”. Add it to data/${name}.txt and run node train.js ${name}.` };
+  if (!hits) return { steps: [...steps, 'No trained sentence covered enough of the question'], text: `I haven’t learned that in “${name}”. Add it to data/${name}.txt and run: npm run train -- ${name}` };
   steps.push(`Ran the network over ${m.list.length} trained sentences`,
     `Best match: ${Math.round(hits[0].match * 100)}% word overlap, ${Math.round(hits[0].prob * 100)}% network score`);
   return { steps, text: hits.map(h => h.text).join(' '), confidence: Math.round(hits[0].match * 100) };
@@ -43,8 +44,15 @@ async function chat(res, q, name) {
   emit('done', { confidence: r.confidence || 0 }); res.end();
 }
 
+const ORIGIN = process.env.CORS_ORIGIN || '*';
+
 http.createServer((req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', ORIGIN);
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   const json = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
+  if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+  if (req.method === 'GET' && req.url === '/health') return json(200, { ok: true, models: models().length });
   if (req.method === 'GET' && req.url === '/models') return json(200, models());
   if (req.method === 'POST' && req.url === '/chat') {
     let body = '';
@@ -54,13 +62,5 @@ http.createServer((req, res) => {
       chat(res, String(b.message || '').trim(), String(b.model || ''));
     });
   }
-  if (req.method === 'GET' && (req.url === '/' || req.url.startsWith('/?'))) {
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    return res.end(fs.readFileSync(path.join(__dirname, 'public/index.html')));
-  }
-  if (req.method === 'GET' && req.url === '/logo.png') {
-    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=86400' });
-    return res.end(fs.readFileSync(path.join(__dirname, 'public/logo.png')));
-  }
   json(404, { error: 'Not found' });
-}).listen(PORT, HOST, () => console.log(`Open http://localhost:${PORT}`));
+}).listen(PORT, HOST, () => console.log(`Applee API on http://${HOST}:${PORT}`));

@@ -1,0 +1,24 @@
+# dependencies
+node_modules/
+
+# secrets and local settings
+.env
+.env.*
+
+# logs
+*.log
+npm-debug.log*
+
+# operating system and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# packed copies
+*.zip
+*.tar
+
+# Trained weights (server/weights/*.json) are kept in git on purpose, so a deployed
+# server can answer without training. To train on the host instead, add this line:
+# server/weights/*.json
