@@ -30,9 +30,8 @@
 12. [The Client](#the-client)
 13. [Deploying](#deploying)
 14. [Compared With a Real AI Model](#compared-with-a-real-ai-model)
-15. [Project Layout](#project-layout)
-16. [Environment Variables](#environment-variables)
-17. [Troubleshooting](#troubleshooting)
+15. [Environment Variables](#environment-variables)
+16. [Troubleshooting](#troubleshooting)
 
 <br/>
 
@@ -311,27 +310,6 @@ Applee is for **learning how this works**: you can read all of it in an afternoo
 
 <br/>
 
-## Project Layout
-
-```
-package.json                shortcuts for every command
-server/
-  server.js                 the API: routes, streaming, rate limit, logging
-  train.js                  command line for training
-  eval.js                   command line for evaluation
-  src/text.js               cleaning text, reading data files, typo fixing
-  src/nn.js                 the neural network
-  src/trainer.js            builds and trains a model
-  src/engine.js             scores and picks answers
-  test/                     automatic tests
-  data/<name>.txt           your training text
-  weights/<name>.json       the trained models
-client/
-  index.html  app.js  style.css  tailwind.css  config.js  serve.js
-scripts/dev.js              runs server and client together
-```
-
-<br/>
 
 ## Environment Variables
 
