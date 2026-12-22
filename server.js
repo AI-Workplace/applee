@@ -1,7 +1,7 @@
-// node server.js   ->   http://localhost:3000   (PORT and PACE_MS can be changed with environment variables)
+// node server.js   ->   http://localhost:3000   (PORT, HOST and PACE_MS can be set as environment variables)
 const http = require('http'), fs = require('fs'), path = require('path');
 const { words, answer } = require('./model');
-const PORT = Number(process.env.PORT || 3000), PACE = Number(process.env.PACE_MS ?? 300), TOKEN_MS = Math.min(PACE, 30);
+const PORT = Number(process.env.PORT || 3000), HOST = process.env.HOST || '127.0.0.1', PACE = Number(process.env.PACE_MS ?? 300), TOKEN_MS = Math.min(PACE, 30);
 const dir = path.join(__dirname, 'weights');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const cache = new Map();
@@ -63,4 +63,4 @@ http.createServer((req, res) => {
     return res.end(fs.readFileSync(path.join(__dirname, 'public/logo.png')));
   }
   json(404, { error: 'Not found' });
-}).listen(PORT, '127.0.0.1', () => console.log(`Open http://localhost:${PORT}`));
+}).listen(PORT, HOST, () => console.log(`Open http://localhost:${PORT}`));
