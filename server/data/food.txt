@@ -1,2 +1,14 @@
-Rice is cooked by boiling it in water. A mango is a sweet fruit.
-Chilli makes food spicy. Tea is made by steeping leaves in hot water.
+Q: How do I cook rice?
+Q: How is rice cooked?
+A: Boil it in water for about 15 minutes, until the grains are soft.
+
+Q: How do I make tea?
+A: Steep tea leaves in hot water for three to five minutes.
+
+Q: What is a mango?
+A: A mango is a sweet tropical fruit.
+
+Q: What makes food spicy?
+A: **Chilli** makes food spicy. Common kinds:
+- green chilli
+- red chilli

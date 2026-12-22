@@ -1,7 +1,7 @@
 {
   "name": "applee-server",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "engines": { "node": ">=18" },
-  "scripts": { "start": "node server.js", "train": "node train.js", "test": "node test.js" }
+  "scripts": { "start": "node server.js", "train": "node train.js", "eval": "node eval.js", "test": "node --test" }
 }

@@ -1,29 +1,21 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Applee</title>
 <link rel="icon" href="logo.png">
+<link rel="stylesheet" href="tailwind.css">
+<link rel="stylesheet" href="style.css">
 <script src="config.js"></script>
-<script src="https://cdn.tailwindcss.com/3.4.17"></script>
-<style>
-:root{--bg:#fff;--side:#f5f4ee;--ink:#141413;--soft:#73726c;--line:#e5e4dd;--bubble:#f0eee6;--hover:#eceae1;--accent:#c8372d}
-@media (prefers-color-scheme:dark){:root{--bg:#262624;--side:#1f1e1d;--ink:#f0eee6;--soft:#a3a29a;--line:#3d3d3a;--bubble:#141413;--hover:#30302e;color-scheme:dark}}
-body{background:var(--bg);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.serif{font-family:"Tiempos Text","Copernicus",Georgia,"Times New Roman",serif}
-.soft{color:var(--soft)} .hv:hover{background:var(--hover)}
-.card{background:var(--bg);border:1px solid var(--line);box-shadow:0 2px 12px rgba(0,0,0,.05)}
-@keyframes spin{to{transform:rotate(360deg)}} .spark{display:inline-block;animation:spin 2.5s linear infinite}
-@keyframes shimmer{50%{opacity:.35}} .shimmer{animation:shimmer 1.6s ease-in-out infinite}
-svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-</style>
 </head>
 <body class="h-screen flex overflow-hidden">
 <button id="toggle" aria-label="Toggle sidebar" class="fixed top-3 left-3 z-30 w-6 h-5 rounded-md border-2" style="border-color:var(--ink)"><span class="block w-1.5 h-full border-r-2" style="border-color:var(--ink)"></span></button>
 <div id="backdrop" class="hidden fixed inset-0 z-10 bg-black/30 md:hidden"></div>
 <aside id="side" class="hidden fixed md:static inset-y-0 left-0 z-20 w-72 shrink-0 flex-col pt-14 px-2 pb-2 text-sm" style="background:var(--side);border-right:1px solid var(--line)">
-  <button id="newChat" class="text-left px-3 py-2 rounded-lg hv font-medium"><img src="logo.png" alt="" class="inline w-5 h-5 mr-1 -mt-0.5"> New chat</button>
-  <div class="px-3 pt-5 pb-1 text-xs soft">Recents</div>
+  <button id="newChat" class="flex items-center gap-2 text-left px-3 py-2 rounded-lg hv font-medium"><img src="logo.png" alt="" class="w-5 h-5"> New chat <span class="ml-auto text-xs soft font-normal">Ctrl K</span></button>
+  <input id="search" type="search" placeholder="Search chats" aria-label="Search chats" class="mx-1 mt-3 px-3 py-1.5 rounded-lg bg-transparent text-sm" style="border:1px solid var(--line)">
+  <div class="px-3 pt-4 pb-1 text-xs soft">Recents</div>
   <div id="history" class="flex-1 overflow-auto"></div>
   <div class="flex items-center gap-3 px-3 py-3 border-t" style="border-color:var(--line)">
     <span class="w-8 h-8 rounded-full grid place-items-center text-xs font-semibold" style="background:var(--bubble)">AR</span>
@@ -31,155 +23,32 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
   </div>
 </aside>
 <main class="flex-1 min-w-0 flex flex-col relative">
-  <div id="pill" class="absolute top-4 left-1/2 -translate-x-1/2 text-sm rounded-xl px-3 py-1.5 whitespace-nowrap" style="background:var(--side)"><span class="soft">Local model ·</span> <button id="retrain" class="underline" style="color:#2563c4">Retrain</button></div>
-  <div id="title" class="hidden absolute top-3 left-1/2 -translate-x-1/2 text-sm px-3 py-1.5 rounded-lg max-w-[50%] truncate"></div>
+  <div id="pill" class="absolute top-4 left-1/2 -translate-x-1/2 text-sm rounded-xl px-3 py-1.5 whitespace-nowrap flex items-center gap-2" style="background:var(--side)">
+    <span id="dot" class="w-2 h-2 rounded-full" style="background:#999"></span><span id="status" class="soft">Connecting…</span>
+    <button id="retrain" class="underline" style="color:#2563c4">Retrain</button>
+  </div>
+  <div id="title" class="hidden absolute top-3 left-1/2 -translate-x-1/2 text-sm px-3 py-1.5 max-w-[50%] truncate"></div>
   <div id="stage" class="flex-1 min-h-0 flex flex-col items-center justify-center px-4 pb-32">
     <h1 id="hello" class="serif text-[30px] md:text-[46px] leading-tight mb-9 text-center flex items-center justify-center"></h1>
-    <div id="messages" class="hidden w-full flex-1 overflow-auto pt-16 pb-6"></div>
+    <div id="msgwrap" class="hidden relative w-full flex-1 min-h-0">
+      <div id="messages" class="h-full overflow-auto pt-16 pb-6" role="log" aria-live="polite" aria-label="Conversation"></div>
+      <button id="down" hidden aria-label="Scroll to latest" class="absolute bottom-3 left-1/2 -translate-x-1/2 w-9 h-9 rounded-full card grid place-items-center">↓</button>
+    </div>
     <div class="w-full max-w-[820px]">
       <div class="relative card rounded-[20px] p-4 pb-3">
-        <textarea id="input" rows="2" class="w-full resize-none outline-none text-[17px] bg-transparent" placeholder="How can I help you today?"></textarea>
+        <textarea id="input" rows="2" aria-label="Message" class="w-full resize-none outline-none text-[17px] bg-transparent" placeholder="How can I help you today?"></textarea>
         <div class="flex justify-end items-center gap-2 mt-1">
-          <button id="pick" class="text-sm soft hv px-2 py-1.5 rounded-lg"></button>
-          <button id="send" aria-label="Send" disabled class="w-9 h-9 rounded-lg grid place-items-center text-white" style="background:var(--accent)"><svg class="i"><use/></svg></button>
+          <button id="pick" aria-haspopup="menu" class="text-sm soft hv px-2 py-1.5 rounded-lg"></button>
+          <button id="send" aria-label="Send" disabled class="w-9 h-9 rounded-lg grid place-items-center text-white" style="background:var(--accent)"></button>
         </div>
-        <div id="menu" class="hidden absolute right-3 bottom-16 w-72 card rounded-xl p-1.5 z-20"></div>
+        <div id="menu" role="menu" class="hidden absolute right-3 bottom-16 w-80 card rounded-xl p-1.5 z-20"></div>
       </div>
+      <div id="chips" class="flex flex-wrap justify-center gap-2 mt-5"></div>
       <p id="note" class="hidden text-center text-xs soft mt-2">Applee only knows what you trained it on. Double-check its answers.</p>
     </div>
   </div>
+  <div id="toast" role="status" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 card rounded-xl px-4 py-2 text-sm z-40"></div>
 </main>
-<script>
-const API = (window.APPLEE_API || 'http://localhost:3000').replace(/\/$/, '');
-const $ = id => document.getElementById(id), sleep = ms => new Promise(r => setTimeout(r, ms));
-const ICON = {
-  copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
-  up: '<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>',
-  retry: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
-  stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
-  send: '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>' };
-const icon = (name, rot) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'i'); s.setAttribute('viewBox', '0 0 24 24'); s.innerHTML = ICON[name]; if (rot) s.style.transform = 'rotate(180deg)'; return s; };
-const logo = cls => { const i = document.createElement('img'); i.src = 'logo.png'; i.alt = ''; i.className = cls; return i; };
-const el = (tag, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
-
-let shown = null, abort = null, chats = [], current = null, models = [], chosen = localStorage.getItem('model'), busy = false;
-try { chats = JSON.parse(localStorage.getItem('chats')) || []; } catch {}
-const save = () => localStorage.setItem('chats', JSON.stringify(chats));
-const hr = new Date().getHours();
-$('hello').replaceChildren(logo('mr-3 w-11 h-11 md:w-12 md:h-12 shrink-0'), `Good ${hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening'}, Arijit`);
-$('send').replaceChildren(icon('send'));
-
-async function loadModels() {
-  try { models = await (await fetch(API + '/models')).json(); } catch { models = []; }
-  if (!models.some(m => m.name === chosen)) chosen = models[0]?.name || null;
-  const cur = models.find(m => m.name === chosen);
-  $('pick').replaceChildren(chosen || 'No trained model', ...(cur ? [el('span', ' ' + cur.sentences + ' facts ▾', 'ml-1 opacity-70')] : [' ▾']));
-  $('menu').replaceChildren(...(models.length ? models.map(m => {
-    const b = el('button', '', 'block w-full text-left px-3 py-2 rounded-lg hv' + (m.name === chosen ? ' font-semibold' : ''));
-    b.append(el('div', m.name), el('div', `${m.sentences} sentences · ${m.words} words` + (m.recall != null ? ` · ${m.recall}% recall` : ''), 'text-xs soft font-normal'));
-    b.onclick = () => { chosen = m.name; localStorage.setItem('model', chosen); $('menu').classList.add('hidden'); loadModels(); };
-    return b;
-  }) : [el('div', 'Run node train.js to create weights.', 'p-2 text-sm soft')]));
-}
-
-function view(m, chat) {
-  const row = el('div', '', 'max-w-[740px] mx-auto px-4 mb-7 flex ' + (m.me ? 'justify-end' : 'flex-col'));
-  if (m.me) { row.append(el('div', m.text, 'rounded-2xl px-4 py-2.5 whitespace-pre-wrap break-words max-w-[80%]')); row.firstChild.style.background = 'var(--bubble)'; return row; }
-  if (m.pending) {
-    const s = el('div', '', 'flex items-center gap-2 soft');
-    s.append(logo('spark w-6 h-6'), el('span', m.status || 'Thinking…', 'shimmer')); row.append(s);
-  } else if (m.steps?.length) {
-    const t = el('button', `Thought for ${m.secs || 1}s ${m.open ? '⌃' : '⌄'}`, 'text-sm soft text-left mb-2 self-start');
-    t.onclick = () => { m.open = !m.open; render(true); }; row.append(t);
-    if (m.open) { const u = el('ul', '', 'text-sm soft pl-4 mb-3 space-y-1.5 border-l-2'); u.style.borderColor = 'var(--line)'; m.steps.forEach(x => u.append(el('li', x))); row.append(u); }
-  }
-  if (m.text) row.append(el('div', m.text, 'serif text-[17px] leading-7 whitespace-pre-wrap break-words'));
-  if (!m.pending && !m.streaming) {
-    const a = el('div', '', 'flex items-center gap-1 soft mt-3');
-    const mk = (n, label, fn, rot) => { const b = el('button', '', 'p-2 rounded-lg hv'); b.ariaLabel = label; b.append(icon(n, rot)); b.onclick = () => fn(b); return b; };
-    a.append(mk('copy', 'Copy', b => navigator.clipboard.writeText(m.text).then(() => b.style.color = 'var(--accent)')),
-      mk('up', 'Good answer', b => b.style.color = 'var(--accent)'), mk('up', 'Bad answer', b => b.style.color = 'var(--accent)', true),
-      mk('retry', 'Retry', () => { if (busy) return; const i = chat.messages.indexOf(m); chat.messages.splice(i); ask(chat, chat.messages[i - 1].text); }));
-    if (m.confidence) a.append(el('span', m.confidence + '% match', 'ml-3 text-xs'));
-    a.append(logo('ml-auto w-5 h-5'));
-    row.append(a);
-  }
-  return row;
-}
-
-function render(keep) {
-  const open = !!current, box = $('messages'), pos = box.scrollTop, near = box.scrollHeight - pos - box.clientHeight < 120;
-  ['hello', 'pill'].forEach(i => $(i).classList.toggle('hidden', open));
-  $('title').classList.toggle('hidden', !open); $('title').textContent = current?.title || '';
-  box.classList.toggle('hidden', !open); $('note').classList.toggle('hidden', !open);
-  $('stage').classList.toggle('justify-center', !open); $('stage').classList.toggle('pb-32', !open); $('stage').classList.toggle('pb-3', open);
-  box.replaceChildren(...(current?.messages || []).map(m => view(m, current)));
-  box.scrollTop = (shown !== current || (!keep && near)) ? box.scrollHeight : pos; shown = current;
-  $('history').replaceChildren(...chats.map(c => {
-    const r = el('div', '', 'group flex items-center rounded-lg hv' + (c === current ? ' font-medium' : ''));
-    if (c === current) r.style.background = 'var(--hover)';
-    const b = el('button', c.title, 'flex-1 text-left truncate px-3 py-2'); b.onclick = () => { current = c; if (innerWidth < 768) setSide(false); render(); };
-    const d = el('button', '×', 'px-3 soft opacity-0 group-hover:opacity-100'); d.ariaLabel = 'Delete chat';
-    d.onclick = () => { chats = chats.filter(x => x !== c); if (current === c) current = null; save(); render(); };
-    r.append(b, d); return r;
-  }));
-}
-
-function setBusy(b) {
-  busy = b; $('send').replaceChildren(icon(b ? 'stop' : 'send')); $('send').ariaLabel = b ? 'Stop' : 'Send';
-  $('send').disabled = !b && !$('input').value.trim(); $('send').style.opacity = $('send').disabled ? .4 : 1;
-}
-
-async function ask(chat, q) {
-  setBusy(true);
-  const m = { pending: true, status: 'Thinking…', steps: [], text: '' };
-  chat.messages.push(m); render();
-  const t0 = Date.now(); abort = new AbortController();
-  try {
-    const res = await fetch(API + '/chat', { method: 'POST', body: JSON.stringify({ message: q, model: chosen }), signal: abort.signal });
-    if (!res.ok || !res.body) throw new Error('bad response');
-    const reader = res.body.getReader(), dec = new TextDecoder(); let buf = '';
-    for (;;) {
-      const { done, value } = await reader.read(); if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let i;
-      while ((i = buf.indexOf('\n\n')) >= 0) { // each server event arrives as it happens
-        const block = buf.slice(0, i); buf = buf.slice(i + 2);
-        const ev = /^event: (\w+)/m.exec(block)?.[1], data = JSON.parse(/^data: (.*)$/m.exec(block)[1]);
-        if (ev === 'step') { m.steps.push(data); m.status = data; }
-        else if (ev === 'token') { m.pending = false; m.streaming = true; m.text += data; }
-        else if (ev === 'done') m.confidence = data.confidence;
-        render(true);
-      }
-    }
-  } catch (e) {
-    if (e.name === 'AbortError') m.text = m.text || '(stopped)';
-    else m.text = m.text || 'Cannot reach the server. Check that the server is running (npm run server).';
-  }
-  m.pending = false; m.streaming = false; m.model = chosen; m.secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
-  abort = null; save(); setBusy(false); render();
-}
-
-function send() {
-  if (busy) { abort?.abort(); return; }
-  const q = $('input').value.trim();
-  if (!q) return;
-  if (!current) { current = { title: q.slice(0, 40), messages: [] }; chats.unshift(current); }
-  current.messages.push({ me: true, text: q }); $('input').value = ''; $('input').style.height = '';
-  ask(current, q);
-}
-$('input').oninput = () => { const t = $('input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 200) + 'px'; setBusy(busy); };
-$('send').onclick = send;
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('menu').classList.add('hidden'); if (busy) abort?.abort(); } });
-$('input').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
-const setSide = open => { $('side').classList.toggle('hidden', !open); $('side').classList.toggle('flex', open); $('backdrop').classList.toggle('hidden', !open); };
-$('toggle').onclick = () => setSide($('side').classList.contains('hidden'));
-$('backdrop').onclick = () => setSide(false);
-$('newChat').onclick = () => { current = null; render(); $('input').focus(); };
-$('pick').onclick = () => $('menu').classList.toggle('hidden');
-$('retrain').onclick = () => alert('Training runs in your terminal:\n\nnpm run train\n\nThen reload this page.');
-document.addEventListener('click', e => { if (!$('menu').contains(e.target) && !$('pick').contains(e.target)) $('menu').classList.add('hidden'); });
-setBusy(false); loadModels(); render();
-</script>
+<script src="app.js"></script>
 </body>
 </html>

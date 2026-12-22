@@ -1,43 +1,24 @@
-// node train.js [name] [--epochs 150] [--hidden 32] [--lr 0.1] [--seed 1]
+// npm run train -- [name] [--epochs 150] [--hidden 32] [--lr 0.1] [--seed 1] [--decay 0.0001]
 // Each data/<name>.txt becomes weights/<name>.json
 const fs = require('fs'), path = require('path');
-const { words, sentences, ids, forward, learn, idf } = require('./model');
+const { parseData } = require('./src/text');
+const { trainModel } = require('./src/trainer');
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? Number(args[i + 1]) : d; };
 const only = args.find((a, i) => !a.startsWith('--') && !(args[i - 1] || '').startsWith('--'));
-const EPOCHS = opt('epochs', 150), HIDDEN = opt('hidden', 32), LR = opt('lr', 0.1), SEED = opt('seed', 1);
+const options = { epochs: opt('epochs', 150), hidden: opt('hidden', 32), lr: opt('lr', 0.1), seed: opt('seed', 1), decay: opt('decay', 1e-4), log: console.log };
 
-let state = SEED >>> 0; // small seeded random generator, so training is repeatable
-const rng = () => { state = (state + 0x6D2B79F5) | 0; let t = Math.imul(state ^ (state >>> 15), 1 | state); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const partial = x => { const some = x.filter(() => rng() < 0.6); return some.length ? some : x; }; // practise with partial questions
-
-const dir = path.join(__dirname, 'data'), out = path.join(__dirname, 'weights');
+const data = path.join(__dirname, 'data'), out = path.join(__dirname, 'weights');
 fs.mkdirSync(out, { recursive: true });
-const files = fs.readdirSync(dir).filter(f => f.endsWith('.txt') && (!only || f === only + '.txt'));
-if (!files.length) { console.log(only ? `No data/${only}.txt found` : 'Put .txt files in data/ first'); process.exit(1); }
-files.forEach(f => train(f.slice(0, -4), [...new Set(sentences(fs.readFileSync(path.join(dir, f), 'utf8')))]));
+const files = fs.readdirSync(data).filter(f => f.endsWith('.txt') && (!only || f === only + '.txt'));
+if (!files.length) { console.log(only ? `No data/${only}.txt found` : 'Put .txt files in server/data/ first'); process.exit(1); }
 
-function train(name, list) {
-  if (list.length < 2) { console.log(`${name}: needs at least two sentences, skipped`); return; }
-  const vocab = [...new Set(list.flatMap(words))];
-  const row = () => Array.from({ length: HIDDEN }, () => (rng() - 0.5) * 0.2);
-  const m = { name, vocab, list, idf: idf(list, vocab), W: vocab.map(row), b: Array(HIDDEN).fill(0), V: list.map(row), c: list.map(() => 0) };
-  const data = list.map((s, k) => [ids(m, s), k]);
-  console.log(`\n${name}: ${list.length} sentences, ${vocab.length} words, ${HIDDEN} hidden units`);
-  for (let e = 1; e <= EPOCHS; e++) {
-    const lr = LR * (1 - 0.8 * e / EPOCHS); // learn in smaller steps near the end
-    let loss = 0;
-    for (const [x, k] of shuffle([...data])) loss += learn(m, partial(x), k, lr);
-    if (e % Math.ceil(EPOCHS / 5) === 0) console.log(`  epoch ${e}/${EPOCHS}  error ${(loss / data.length).toFixed(4)}`);
-  }
-  // self-check: ask about each sentence using only some of its words
-  let hit = 0, trials = 0;
-  for (const [x, k] of data) for (let t = 0; t < 10; t++, trials++) {
-    const p = forward(m, partial(x)).p; hit += p.indexOf(Math.max(...p)) === k;
-  }
-  Object.assign(m, { epochs: EPOCHS, hidden: HIDDEN, recall: Math.round(100 * hit / trials), trainedAt: new Date().toISOString() });
+for (const f of files) {
+  const name = f.slice(0, -4), items = parseData(fs.readFileSync(path.join(data, f), 'utf8'));
+  if (items.length < 2) { console.log(`\n${name}: needs at least two items, skipped`); continue; }
+  console.log(`\n${name}: ${items.length} items`);
+  const m = trainModel(name, items, options);
   fs.writeFileSync(path.join(out, name + '.json'), JSON.stringify(m));
-  console.log(`  recall on partial questions: ${m.recall}%  ->  weights/${name}.json`);
+  console.log(`  ${m.vocab.length} words, best epoch ${m.bestEpoch}, self-check ${m.recall}%  ->  weights/${name}.json`);
 }

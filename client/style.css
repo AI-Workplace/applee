@@ -1,0 +1,17 @@
+:root{--bg:#fff;--side:#f5f4ee;--ink:#141413;--soft:#73726c;--line:#e5e4dd;--bubble:#f0eee6;--hover:#eceae1;--accent:#c8372d}
+@media (prefers-color-scheme:dark){:root{--bg:#262624;--side:#1f1e1d;--ink:#f0eee6;--soft:#a3a29a;--line:#3d3d3a;--bubble:#141413;--hover:#30302e;color-scheme:dark}}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.serif{font-family:"Tiempos Text","Copernicus",Georgia,"Times New Roman",serif}
+.soft{color:var(--soft)} .hv:hover{background:var(--hover)}
+.card{background:var(--bg);border:1px solid var(--line);box-shadow:0 2px 12px rgba(0,0,0,.05)}
+.chip{border:1px solid var(--line);border-radius:12px;padding:6px 14px;font-size:14px;color:var(--soft)}
+.chip:hover{background:var(--hover);color:var(--ink)}
+code{background:var(--bubble);border-radius:6px;padding:1px 6px;font-size:.9em}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+textarea:focus-visible,input:focus-visible{outline:none}
+@keyframes spin{to{transform:rotate(360deg)}} .spark{animation:spin 2.5s linear infinite}
+@keyframes shimmer{50%{opacity:.35}} .shimmer{animation:shimmer 1.6s ease-in-out infinite}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}} .rise{animation:rise .25s ease-out}
+@media (prefers-reduced-motion:reduce){.spark,.shimmer,.rise{animation:none}}

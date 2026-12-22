@@ -1,14 +1,18 @@
 {
   "name": "applee",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "A tiny neural network you train on your own text, with a chat UI",
   "private": true,
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "train": "node server/train.js",
+    "eval": "node server/eval.js",
     "server": "node server/server.js",
     "client": "node client/serve.js",
     "dev": "node scripts/dev.js",
-    "test": "node server/test.js"
+    "test": "cd server && node --test",
+    "css": "npx tailwindcss@3.4.17 -c client/tailwind.config.js -i client/input.css -o client/tailwind.css --minify"
   }
 }
