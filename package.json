@@ -1,0 +1,1 @@
+{ "name": "applee", "private": true, "scripts": { "train": "node train.js", "start": "node server.js", "test": "node test.js" } }
