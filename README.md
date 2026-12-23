@@ -10,11 +10,6 @@
   train in the terminal, ask in the browser, no packages to install, works offline
 </p>
 
-
-<p align="center">
-  <img alt="Applee start screen: a greeting, the message box and suggested questions" src="assets/screenshots/home.png" width="820">
-</p>
-
 > **New to neural networks?** Don't worry, this guide goes step by step and skips nothing.
 
 
@@ -75,6 +70,10 @@ node -v        # should print v18 or higher
 npm run train  # trains a model from each file in server/data/
 npm test       # optional: runs the 14 automatic tests
 ```
+
+<p align="center">
+  <img alt="Applee start screen: a greeting, the message box and suggested questions" src="assets/screenshots/home.png" width="820">
+</p>
 
 It was built and tested on Linux with Node 22. It uses nothing specific to Linux, but it has not been tried on Windows or macOS.
 
