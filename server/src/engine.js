@@ -1,5 +1,5 @@
 // Answering: fix typos, score every answer, keep the ones that fit the question.
-const { words, correct } = require('./text');
+const { words, content, correct } = require('./text');
 const { forward } = require('./nn');
 const { VERSION } = require('./trainer');
 const MIN_MATCH = 0.5; // an answer must cover at least half of the question's weight
@@ -13,12 +13,13 @@ function prepare(m) { // adds lookup tables that are not saved in the file
 }
 
 function analyze(m, question) {
-  const out = { used: [], fixed: [], unknown: [] };
+  const out = { used: [], fixed: [], unknown: [] }, raw = new Map(content(question).map(x => [x.word, x.raw]));
   for (const w of new Set(words(question))) {
     if (m.index.has(w)) { out.used.push(w); continue; }
     const c = correct(m, w);
     if (c) { out.fixed.push([w, c]); if (!out.used.includes(c)) out.used.push(c); } else out.unknown.push(w);
   }
+  out.shown = out.used.map(w => raw.get(w) || w); // the words as the person typed them
   return out;
 }
 

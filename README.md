@@ -267,7 +267,11 @@ What the screen offers:
 - A history sidebar with search. Double-click a chat to rename it
 - Copy and retry under each answer, and a button to jump back to the latest message
 - Shortcuts: `Ctrl/⌘ K` new chat, `/` focus the input, `Esc` stop or close a menu
-- Light and dark appearance that follow your system, and a layout that works on a phone
+- A header with the chat title and a `···` menu to rename or delete it, and a slim one-line message box inside a chat
+- Thin scrollbars, light and dark appearance that follow your system, and a layout that works on a phone
+- Only the message being written is redrawn, so the page never flashes or jumps while it thinks
+
+**Fonts.** Claude uses its own custom fonts, which can't be included here. Applee ships two free look-alikes, Inter for the interface and Source Serif 4 for answers (both under the SIL Open Font License, in `client/fonts/`). To use other fonts, change the two `@font-face` rules at the top of `client/style.css`.
 
 Chats are saved in your browser's local storage. They stay on that device and don't go to the server.
 

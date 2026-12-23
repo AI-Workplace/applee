@@ -3,7 +3,8 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const PORT = Number(process.env.PORT || 5173), HOST = process.env.HOST || '127.0.0.1';
 const API = process.env.API_URL || 'http://localhost:3000';
-const TYPES = { 'index.html': 'text/html; charset=utf-8', 'app.js': 'text/javascript', 'style.css': 'text/css', 'tailwind.css': 'text/css', 'logo.png': 'image/png', 'config.js': 'text/javascript' };
+const TYPES = { 'index.html': 'text/html; charset=utf-8', 'app.js': 'text/javascript', 'style.css': 'text/css', 'tailwind.css': 'text/css', 'logo.png': 'image/png', 'config.js': 'text/javascript',
+  'fonts/inter.woff2': 'font/woff2', 'fonts/source-serif.woff2': 'font/woff2' };
 
 http.createServer((req, res) => {
   const url = req.url.split('?')[0], file = url === '/' ? 'index.html' : url.slice(1);

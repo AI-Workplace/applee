@@ -5,16 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Applee</title>
 <link rel="icon" href="logo.png">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tailwind.css">
 <link rel="stylesheet" href="style.css">
 <script src="config.js"></script>
 </head>
 <body class="h-screen flex overflow-hidden">
-<button id="toggle" aria-label="Toggle sidebar" class="fixed top-3 left-3 z-30 w-6 h-5 rounded-md border-2" style="border-color:var(--ink)"><span class="block w-1.5 h-full border-r-2" style="border-color:var(--ink)"></span></button>
+<button id="toggle" aria-label="Toggle sidebar" class="fixed top-3.5 left-3 z-30 w-6 h-5 rounded-md border-2" style="border-color:var(--ink)"><span class="block w-1.5 h-full border-r-2" style="border-color:var(--ink)"></span></button>
 <div id="backdrop" class="hidden fixed inset-0 z-10 bg-black/30 md:hidden"></div>
 <aside id="side" class="hidden fixed md:static inset-y-0 left-0 z-20 w-72 shrink-0 flex-col pt-14 px-2 pb-2 text-sm" style="background:var(--side);border-right:1px solid var(--line)">
   <button id="newChat" class="flex items-center gap-2 text-left px-3 py-2 rounded-lg hv font-medium"><img src="logo.png" alt="" class="w-5 h-5"> New chat <span class="ml-auto text-xs soft font-normal">Ctrl K</span></button>
-  <input id="search" type="search" placeholder="Search chats" aria-label="Search chats" class="mx-1 mt-3 px-3 py-1.5 rounded-lg bg-transparent text-sm" style="border:1px solid var(--line)">
+  <div class="relative mx-1 mt-3"><input id="search" type="text" autocomplete="off" placeholder="Search chats" aria-label="Search chats" class="w-full pl-3 pr-8 py-1.5 rounded-lg bg-transparent text-sm" style="border:1px solid var(--line)"><button id="clearSearch" hidden aria-label="Clear search" class="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md hv soft"></button></div>
   <div class="px-3 pt-4 pb-1 text-xs soft">Recents</div>
   <div id="history" class="flex-1 overflow-auto"></div>
   <div class="flex items-center gap-3 px-3 py-3 border-t" style="border-color:var(--line)">
@@ -22,30 +24,37 @@
     <div><div class="font-medium">Arijit</div><div class="text-xs soft">Local models</div></div>
   </div>
 </aside>
-<main class="flex-1 min-w-0 flex flex-col relative">
+<main id="main" class="flex-1 min-w-0 flex flex-col relative">
+  <header id="header" class="hidden shrink-0 h-14 flex items-center pl-14 pr-4 border-b" style="border-color:var(--line)">
+    <div id="titleWrap" class="flex items-center min-w-0 relative">
+      <span id="title" class="truncate text-[15px] font-medium"></span>
+      <button id="more" aria-label="Chat options" aria-haspopup="menu" class="p-1.5 ml-1 rounded-lg hv soft"></button>
+      <div id="moreMenu" role="menu" class="hidden absolute left-0 top-full mt-1 w-44 card rounded-xl p-1.5 z-30">
+        <button id="renameChat" role="menuitem" class="block w-full text-left px-3 py-2 rounded-lg hv text-sm">Rename</button>
+        <button id="deleteChat" role="menuitem" class="block w-full text-left px-3 py-2 rounded-lg hv text-sm" style="color:var(--accent)">Delete</button>
+      </div>
+    </div>
+  </header>
   <div id="pill" class="absolute top-4 left-1/2 -translate-x-1/2 text-sm rounded-xl px-3 py-1.5 whitespace-nowrap flex items-center gap-2" style="background:var(--side)">
     <span id="dot" class="w-2 h-2 rounded-full" style="background:#999"></span><span id="status" class="soft">Connecting…</span>
     <button id="retrain" class="underline" style="color:#2563c4">Retrain</button>
   </div>
-  <div id="title" class="hidden absolute top-3 left-1/2 -translate-x-1/2 text-sm px-3 py-1.5 max-w-[50%] truncate"></div>
-  <div id="stage" class="flex-1 min-h-0 flex flex-col items-center justify-center px-4 pb-32">
-    <h1 id="hello" class="serif text-[30px] md:text-[46px] leading-tight mb-9 text-center flex items-center justify-center"></h1>
-    <div id="msgwrap" class="hidden relative w-full flex-1 min-h-0">
-      <div id="messages" class="h-full overflow-auto pt-16 pb-6" role="log" aria-live="polite" aria-label="Conversation"></div>
-      <button id="down" hidden aria-label="Scroll to latest" class="absolute bottom-3 left-1/2 -translate-x-1/2 w-9 h-9 rounded-full card grid place-items-center">↓</button>
+  <h1 id="hello" class="serif text-[30px] md:text-[46px] leading-tight mb-9 text-center flex items-center justify-center px-4"></h1>
+  <div id="messages" class="hidden flex-1 min-h-0 overflow-y-auto pt-6 pb-4" role="log" aria-live="polite" aria-label="Conversation"></div>
+  <div id="dock" class="relative w-full max-w-[860px] mx-auto px-4 pb-3 shrink-0">
+    <button id="down" hidden aria-label="Scroll to latest" class="absolute -top-12 left-1/2 -translate-x-1/2 w-9 h-9 rounded-full card grid place-items-center"></button>
+    <div id="composer" class="card home relative">
+      <textarea id="input" rows="1" aria-label="Message" class="w-full resize-none outline-none text-[17px] bg-transparent" placeholder="How can I help you today?"></textarea>
+      <div id="bar"><span id="slotHome"></span><button id="send" aria-label="Send" disabled class="w-9 h-9 shrink-0 rounded-full grid place-items-center text-white" style="background:var(--accent)"></button></div>
     </div>
-    <div class="w-full max-w-[820px]">
-      <div class="relative card rounded-[20px] p-4 pb-3">
-        <textarea id="input" rows="2" aria-label="Message" class="w-full resize-none outline-none text-[17px] bg-transparent" placeholder="How can I help you today?"></textarea>
-        <div class="flex justify-end items-center gap-2 mt-1">
-          <button id="pick" aria-haspopup="menu" class="text-sm soft hv px-2 py-1.5 rounded-lg"></button>
-          <button id="send" aria-label="Send" disabled class="w-9 h-9 rounded-lg grid place-items-center text-white" style="background:var(--accent)"></button>
-        </div>
-        <div id="menu" role="menu" class="hidden absolute right-3 bottom-16 w-80 card rounded-xl p-1.5 z-20"></div>
-      </div>
-      <div id="chips" class="flex flex-wrap justify-center gap-2 mt-5"></div>
-      <p id="note" class="hidden text-center text-xs soft mt-2">Applee only knows what you trained it on. Double-check its answers.</p>
+    <div id="chips" class="flex flex-wrap justify-center gap-2 mt-5"></div>
+    <div id="foot" class="hidden items-center justify-between gap-3 text-xs soft mt-2 px-2">
+      <span>Applee only knows what you trained it on. Double-check its answers.</span><span id="slotChat"></span>
     </div>
+    <span id="pickWrap" class="relative inline-block">
+      <button id="pick" aria-haspopup="menu" class="flex items-center gap-1.5 text-sm soft hv px-2 py-1.5 rounded-lg"></button>
+      <div id="menu" role="menu" class="hidden absolute right-0 w-80 card rounded-xl p-1.5 z-20"></div>
+    </span>
   </div>
   <div id="toast" role="status" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 card rounded-xl px-4 py-2 text-sm z-40"></div>
 </main>

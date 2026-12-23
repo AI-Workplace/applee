@@ -37,7 +37,7 @@ function createServer({ weightsDir = path.join(__dirname, 'weights'), pace = Num
     const { hits: found, alternatives, analysis: a } = answer(m, q);
     const steps = [`Read your question: “${short(q)}”`];
     a.fixed.forEach(([w, c]) => steps.push(`Corrected “${w}” to “${c}”`));
-    steps.push(a.used.length ? `Found ${a.used.length} ${a.used.length === 1 ? 'word' : 'words'} the model knows: ${a.used.join(', ')}` : 'None of your words are in this model’s vocabulary');
+    steps.push(a.used.length ? `Found ${a.used.length} ${a.used.length === 1 ? 'word' : 'words'} the model knows: ${a.shown.join(', ')}` : 'None of your words are in this model’s vocabulary');
     if (a.unknown.length) steps.push(`Ignored words it hasn’t learned: ${a.unknown.join(', ')}`);
     if (!found.length) return { steps: [...steps, 'No trained answer covered enough of the question'], confidence: 0,
       text: `I haven’t learned that in “${m.name}”. Add it to server/data/${m.name}.txt and run: npm run train -- ${m.name}` };
