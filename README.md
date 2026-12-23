@@ -11,6 +11,10 @@
 </p>
 
 
+<p align="center">
+  <img alt="Applee start screen: a greeting, the message box and suggested questions" src="assets/screenshots/home.png" width="820">
+</p>
+
 > **New to neural networks?** Don't worry, this guide goes step by step and skips nothing.
 
 
@@ -30,8 +34,8 @@
 12. [The Client](#the-client)
 13. [Deploying](#deploying)
 14. [Compared With a Real AI Model](#compared-with-a-real-ai-model)
-15. [Environment Variables](#environment-variables)
-16. [Troubleshooting](#troubleshooting)
+16. [Environment Variables](#environment-variables)
+17. [Troubleshooting](#troubleshooting)
 
 <br/>
 
@@ -89,6 +93,12 @@ what is sweet?
 capitl of japn
 how do I make tea?      (choose the food model)
 ```
+
+Here is what a question with typos looks like. Open **Thought for 1s** to see every step, including the corrections and the other answers it considered:
+
+<p align="center">
+  <img alt="A chat where Applee fixes two typos and answers Tokyo is the capital of Japan, with the thought steps open" src="assets/screenshots/chat.png" width="820">
+</p>
 
 To run the two parts in separate terminals instead:
 
@@ -272,6 +282,17 @@ What the screen offers:
 - Only the message being written is redrawn, so the page never flashes or jumps while it thinks
 
 **Fonts.** Claude uses its own custom fonts, which can't be included here. Applee ships two free look-alikes, Inter for the interface and Source Serif 4 for answers (both under the SIL Open Font License, in `client/fonts/`). To use other fonts, change the two `@font-face` rules at the top of `client/style.css`.
+
+The model menu lists each model with its size, self-check score and when it was trained. The sidebar keeps your chats and has search. On a phone the same page fits a narrow screen.
+
+<p align="center">
+  <img alt="The model menu listing the facts and food models" src="assets/screenshots/models.png" width="520">
+  <img alt="The sidebar with chat search" src="assets/screenshots/sidebar.png" width="520">
+</p>
+
+<p align="center">
+  <img alt="Applee on a phone" src="assets/screenshots/mobile.png" width="240">
+</p>
 
 Chats are saved in your browser's local storage. They stay on that device and don't go to the server.
 
