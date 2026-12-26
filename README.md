@@ -10,10 +10,6 @@
   hybrid search, held-out evaluation, model cards, a feedback loop, and a production-style API, with no runtime dependencies
 </p>
 
-<p align="center">
-  <img alt="Applee start screen with suggested questions" src="assets/screenshots/home.png" width="820">
-</p>
-
 
 > **New to neural networks?** Start with [How It Works](#how-it-works). It goes step by step and skips nothing.
 
@@ -80,6 +76,10 @@ npm run ask -- "capitl of japn" --model geography
 
 It was built and tested on Linux with Node 22. It uses nothing specific to Linux, but Windows, macOS, Docker and the GitHub Actions workflow have **not** been tried.
 
+<p align="center">
+  <img alt="Applee start screen with suggested questions" src="assets/screenshots/home.png" width="820">
+</p>
+  
 <p align="center">
   <img alt="A chat where Applee fixes two typos and answers with the thought steps open" src="assets/screenshots/chat.png" width="820">
 </p>
