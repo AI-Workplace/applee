@@ -1,7 +1,7 @@
-// npm run dev  ->  starts the server and the client together, with labelled output
+// npm run dev  ->  starts the server and the client together, with labelled output. Training from the browser is on (PLATFORM=0 turns it off).
 const { spawn } = require('child_process'), path = require('path');
 const start = (name, file, color) => {
-  const p = spawn(process.execPath, [path.join(__dirname, '..', file)], { env: process.env });
+  const p = spawn(process.execPath, [path.join(__dirname, '..', file)], { env: { PLATFORM: '1', ...process.env } });
   const show = out => d => String(d).split('\n').filter(Boolean).forEach(l => out.write(`\x1b[${color}m[${name}]\x1b[0m ${l}\n`));
   p.stdout.on('data', show(process.stdout)); p.stderr.on('data', show(process.stderr));
   return p;

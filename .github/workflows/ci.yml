@@ -1,0 +1,94 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+
+jobs:
+  test:
+    name: Tests on Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { node: [18, 20, 22] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ matrix.node }}" }
+      - run: npm test
+
+  quality:
+    name: Lint, types and model quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run train
+      - run: npm run eval -- geography
+
+  llm:
+    name: LLM track (${{ matrix.installer }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { installer: [uv, pip] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }     # the comparison also runs the app's own system
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      # The tests build a tiny model locally: nothing is downloaded from Hugging Face.
+      - if: matrix.installer == 'uv'
+        uses: astral-sh/setup-uv@v10.3.2
+      - if: matrix.installer == 'uv'
+        run: uv run --locked --project llm python -m unittest discover -s llm
+      - if: matrix.installer == 'pip'
+        run: |
+          pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r llm/requirements.txt
+          python -m unittest discover -s llm
+
+  containers:
+    name: Docker Compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # the server runs as user 1000 and saves feedback into this folder
+      - run: chmod -R a+rwX server/data
+      - run: docker compose up --build --wait --wait-timeout 120
+      - run: bash scripts/smoke.sh
+      - if: failure()
+        run: docker compose logs
+
+  cluster:
+    name: Kubernetes (kind)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1
+        with: { cluster_name: applee }
+      - run: |
+          docker build -t applee-server .
+          docker build -f Dockerfile.client -t applee-client .
+          kind load docker-image applee-server:latest applee-client:latest --name applee
+          kubectl apply -f k8s/app.yaml
+          kubectl -n applee rollout status deployment/server --timeout=180s
+          kubectl -n applee rollout status deployment/client --timeout=180s
+      - run: |
+          kubectl -n applee port-forward service/server 3000:3000 &
+          kubectl -n applee port-forward service/client 5173:5173 &
+          sleep 5
+          bash scripts/smoke.sh
+      - name: Feedback survives a restart
+        run: |
+          kubectl -n applee rollout restart deployment/server
+          kubectl -n applee rollout status deployment/server --timeout=180s
+          kubectl -n applee exec deployment/server -- node -e "require('fs').accessSync('server/data/feedback/geography.jsonl')"
+      - if: failure()
+        run: |
+          kubectl -n applee get pods
+          kubectl -n applee describe pods
+          kubectl -n applee logs deployment/server --tail=100

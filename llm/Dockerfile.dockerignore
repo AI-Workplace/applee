@@ -1,0 +1,6 @@
+# Replaces the project's .dockerignore for llm/Dockerfile: send only what it copies
+*
+!llm
+!server/data/*.txt
+llm/out
+**/__pycache__

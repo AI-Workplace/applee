@@ -1,0 +1,26 @@
+{
+  "paraphrases": [
+    {"q":"what do i do to get soft rice","answer":"Boil it in water for about 15 minutes, until the grains are soft."},
+    {"q":"instructions for cooking rice grains","answer":"Boil it in water for about 15 minutes, until the grains are soft."},
+    {"q":"how to prepare a bowl of rice","answer":"Boil it in water for about 15 minutes, until the grains are soft."},
+    {"q":"instructions for brewing tea leaves","answer":"Steep tea leaves in hot water for three to five minutes."},
+    {"q":"how do you prepare a hot cup of tea","answer":"Steep tea leaves in hot water for three to five minutes."},
+    {"q":"steps for making some tea","answer":"Steep tea leaves in hot water for three to five minutes."},
+    {"q":"describe a mango","answer":"A mango is a sweet tropical fruit."},
+    {"q":"what sort of thing is a mango","answer":"A mango is a sweet tropical fruit."},
+    {"q":"is a mango sweet","answer":"A mango is a sweet tropical fruit."},
+    {"q":"what do i add to make a meal fiery","answer":"**Chilli** makes food spicy. Common kinds:\n- green chilli\n- red chilli"},
+    {"q":"which food item causes a burning taste","answer":"**Chilli** makes food spicy. Common kinds:\n- green chilli\n- red chilli"},
+    {"q":"what gives curry its heat","answer":"**Chilli** makes food spicy. Common kinds:\n- green chilli\n- red chilli"}
+  ],
+  "offTopic": [
+    "how do i fry an egg",
+    "how do i make lemonade",
+    "what is a guava",
+    "what makes food bitter",
+    "how to knead dough",
+    "when is mango season",
+    "how many calories are in rice",
+    "which country grows the most tea"
+  ]
+}

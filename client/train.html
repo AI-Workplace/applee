@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Train · Applee</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="train.css">
+<script src="config.js"></script>
+</head>
+<body>
+<main>
+  <p><a href="index.html">← Back to chat</a></p>
+  <h1 class="serif">Train a model</h1>
+  <p id="notice" role="alert" hidden></p>
+
+  <details class="card" id="account">
+    <summary>API key <span id="who" class="soft"></span></summary>
+    <p class="soft">Only needed if a user has been created with <code>npm run user -- add name</code>. The key is kept in this browser and used by the chat too.</p>
+    <form id="keyform">
+      <label>Your key <input id="key" type="password" autocomplete="off" placeholder="applee_…"></label>
+      <div class="actions"><button class="primary">Save key</button><button type="button" id="forget">Forget key</button></div>
+    </form>
+  </details>
+
+  <section class="card">
+    <h2>1. Upload data</h2>
+    <p class="soft">Sentences, or <code>Q:</code> and <code>A:</code> blocks. Uploading the same name again makes a new version.</p>
+    <form id="upload">
+      <label>Name <input id="name" required pattern="[a-z0-9][a-z0-9_\-]{0,39}" placeholder="my-notes" autocomplete="off"></label>
+      <label>Text file <input id="file" type="file" accept=".txt,text/plain"></label>
+      <label>Or paste text <textarea id="text" rows="6"></textarea></label>
+      <button class="primary">Upload</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>2. Train</h2>
+    <label>Epochs <input id="epochs" type="number" min="1" max="2000" value="150"></label>
+    <div id="datasets"></div>
+  </section>
+
+  <section class="card">
+    <h2>3. Jobs</h2>
+    <div id="jobs"></div>
+  </section>
+
+  <section class="card">
+    <h2>4. Your models</h2>
+    <p class="soft">The first version of a model goes live by itself. Later ones wait until you deploy them.</p>
+    <div id="newkey" hidden></div>
+    <div id="models"></div>
+    <form id="compare" hidden>
+      <h3>Compare two versions</h3>
+      <div class="pickers">
+        <label>Model <select id="cmpModel"></select></label>
+        <label>Version A <select id="cmpA"></select></label>
+        <label>Version B <select id="cmpB"></select></label>
+      </div>
+      <label>Test questions, as Q: and A: blocks (optional) <textarea id="cmpQuestions" rows="4" placeholder="Q: what city runs japan&#10;A: Tokyo is the capital of Japan."></textarea></label>
+      <button class="primary">Compare</button>
+      <div id="cmpResult" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <section class="card" id="curve" hidden>
+    <h2 id="curveTitle">Training loss</h2>
+    <p id="readout" class="soft" aria-live="polite"></p>
+    <svg id="chart" viewBox="0 0 640 260" role="img" aria-label="Training loss by epoch"></svg>
+    <details><summary>Show as a table</summary><div id="table"></div></details>
+  </section>
+</main>
+<script src="train.js"></script>
+</body>
+</html>

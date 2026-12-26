@@ -1,0 +1,24 @@
+{
+  "paraphrases": [
+    {"q":"which fruit tastes sugary","answer":"An apple is sweet."},
+    {"q":"what tastes sour","answer":"A lemon is sour."},
+    {"q":"what city does the french government sit in","answer":"Paris is the capital of France."},
+    {"q":"where is the indian government based","answer":"New Delhi is the capital of India."},
+    {"q":"what kind of object is the sun","answer":"The Sun is a star."},
+    {"q":"at what temperature does water start to bubble","answer":"Water boils at 100 degrees Celsius at sea level."},
+    {"q":"what does the moon go around","answer":"The Moon orbits the Earth."},
+    {"q":"name the tallest peak on the planet","answer":"Mount Everest is the highest mountain in the world."},
+    {"q":"which big river runs across india","answer":"The Ganges is a major river in India."},
+    {"q":"what city runs japan","answer":"Tokyo is the capital of Japan."}
+  ],
+  "offTopic": [
+    "what is the capital of italy",
+    "who painted the sistine chapel",
+    "how far is the sun",
+    "what is the freezing point of mercury",
+    "which is the longest river in china",
+    "how many moons does jupiter have",
+    "what is the population of japan",
+    "how do engines work"
+  ]
+}

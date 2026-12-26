@@ -1,10 +1,13 @@
-// Builds and trains a model from parsed items. Used by train.js and by the tests.
-const { create, forward, learn } = require('./nn');
-const { words, content } = require('./text');
-const { mulberry32, shuffle } = require('./util');
-const VERSION = 2;
+'use strict';
+// Builds and trains a model from parsed items. Used by train.js, eval.js and the tests.
+const { create, forward, learn } = require('../core/nn');
+const { words, content } = require('../core/text');
+const { mulberry32, shuffle } = require('../core/util');
+const { VERSION } = require('./constants');
 
-function trainModel(name, items, { epochs = 150, hidden = 32, lr = 0.1, seed = 1, decay = 1e-4, log = () => {} } = {}) {
+/** @param {{ epochs?: number, hidden?: number, lr?: number, seed?: number, decay?: number, dataHash?: string|null, feedbackApplied?: number, log?: (line: string) => void, onEpoch?: (point: { epoch: number, epochs: number, loss: number, selfCheck: number|null }) => void }} [opts] */
+function trainModel(name, items, opts = {}) {
+  const { epochs = 150, hidden = 32, lr = 0.1, seed = 1, decay = 1e-4, dataHash = null, feedbackApplied = 0, log = () => {}, onEpoch } = opts;
   const rng = mulberry32(seed);
   const vocab = [...new Set(items.flatMap(it => it.keys.flatMap(words)))];
   const index = new Map(vocab.map((w, i) => [w, i]));
@@ -24,23 +27,32 @@ function trainModel(name, items, { epochs = 150, hidden = 32, lr = 0.1, seed = 1
     const rate = lr * (1 - 0.8 * e / epochs); // smaller steps near the end
     let loss = 0;
     for (const [x, k] of shuffle([...pairs], rng)) loss += learn(m, partial(x), k, rate, decay);
+    let checked = null;
     if (e % 5 === 0 || e === epochs) {
       const acc = accuracy();
+      checked = Math.round(acc * 100);
       if (acc >= best.acc) best = { acc, epoch: e, weights: snapshot() }; // keep the best weights seen
       if (e % Math.ceil(epochs / 5) === 0) log(`  epoch ${e}/${epochs}  error ${(loss / pairs.length).toFixed(4)}  self-check ${Math.round(acc * 100)}%`);
     }
+    onEpoch?.({ epoch: e, epochs, loss: loss / pairs.length, selfCheck: checked });
   }
   Object.assign(m, best.weights);
 
   // a few sample questions for the chat screen to suggest
   const n = Math.min(4, items.length);
   const examples = Array.from({ length: n }, (_, i) => items[Math.floor(i * items.length / n)]).map(it => {
-    if (it.keys.length > 1) return it.keys[0];
+    if (it.questions.length) return it.questions[0];
     const seen = new Set(), ws = content(it.keys[0]).filter(x => !seen.has(x.word) && seen.add(x.word));
     const rare = new Set([...ws].sort((a, b) => df[index.get(a.word)] - df[index.get(b.word)]).slice(0, 3));
     return ws.filter(x => rare.has(x)).map(x => x.raw).join(' ');
   });
-  return Object.assign(m, { examples, epochs, hidden, lr, seed, bestEpoch: best.epoch, recall: Math.round(best.acc * 100), trainedAt: new Date().toISOString() });
+  const selfCheck = Math.round(best.acc * 100);
+  m.card = { // a "model card": what this model is and how it was made
+    name, schema: VERSION, trainedAt: new Date().toISOString(), node: process.version, dataHash,
+    items: items.length, words: vocab.length, feedbackApplied,
+    hyperparameters: { epochs, hidden, lr, decay, seed }, bestEpoch: best.epoch, selfCheck,
+  };
+  return Object.assign(m, { examples, recall: selfCheck, trainedAt: m.card.trainedAt });
 }
 
-module.exports = { trainModel, VERSION };
+module.exports = { trainModel };

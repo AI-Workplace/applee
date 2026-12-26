@@ -1,0 +1,16 @@
+node_modules
+.git
+.github
+docs
+assets
+*.zip
+server/data/feedback/*.jsonl
+
+# datasets, jobs and models uploaded or trained from the browser
+server/data/platform/
+
+# the optional LLM track is not part of these images
+llm
+k8s
+render.yaml
+.venv-llm

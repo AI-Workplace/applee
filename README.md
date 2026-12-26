@@ -3,115 +3,86 @@
 </p>
 
 <p align="center">
-  <b>Applee</b> a tiny neural network you train on your own text, with a chat screen on top
+  <b>Applee</b> train a small neural network on your own text and chat with it
 </p>
 
 <p align="center">
-  train in the terminal, ask in the browser, no packages to install, works offline
+  hybrid search, held-out evaluation, model cards, a feedback loop, and a production-style API, with no runtime dependencies
 </p>
 
-> **New to neural networks?** Don't worry, this guide goes step by step and skips nothing.
+<p align="center">
+  <img alt="Applee start screen with suggested questions" src="assets/screenshots/home.png" width="820">
+</p>
+
+
+> **New to neural networks?** Start with [How It Works](#how-it-works). It goes step by step and skips nothing.
 
 
 ## Table of Contents
 
 1. [What is Applee?](#what-is-applee)
-2. [Before You Start](#before-you-start)
-3. [Installation](#installation)
-4. [Your First Chat](#your-first-chat)
-5. [Commands](#commands)
-6. [Writing Training Data](#writing-training-data)
-7. [Training Options](#training-options)
-8. [How Training Works](#how-training-works)
-9. [How Answering Works](#how-answering-works)
-10. [Checking Quality](#checking-quality)
-11. [The API](#the-api)
-12. [The Client](#the-client)
-13. [Deploying](#deploying)
-14. [Compared With a Real AI Model](#compared-with-a-real-ai-model)
-16. [Environment Variables](#environment-variables)
-17. [Troubleshooting](#troubleshooting)
+2. [Quick Start](#quick-start)
+3. [Commands](#commands)
+4. [Writing Training Data](#writing-training-data)
+5. [Training Options](#training-options)
+6. [How It Works](#how-it-works)
+7. [Measuring Quality](#measuring-quality)
+8. [Learning From Feedback](#learning-from-feedback)
+9. [The API](#the-api)
+10. [The Chat Screen](#the-chat-screen)
+11. [Architecture](#architecture)
+12. [Engineering Quality](#engineering-quality)
+13. [Running It For Real](#running-it-for-real)
+14. [Optional: Fine-Tune a Language Model](#optional-fine-tune-a-language-model)
+15. [Results](#results)
+16. [Limits](#limits)
+17. [Project Layout](#project-layout)
+18. [Environment Variables](#environment-variables)
+19. [Troubleshooting](#troubleshooting)
 
 <br/>
 
 ## What is Applee?
 
-**Applee** has two parts that run separately:
+**Applee** is a question-answering system you teach with a text file. You write facts or question and answer pairs, train a small neural network, and chat with it. It does **not** write new sentences: it finds which of your answers fits the question, or says it hasn't learned that.
 
-- **The server** reads text files, trains a small neural network on them, saves the result as **weights**, and answers questions from those weights.
-- **The client** is a chat screen that runs in your browser and talks to the server.
+**Machine learning**
+- A neural network written from scratch (backpropagation, softmax, weight decay), trained in seconds
+- **Hybrid search:** three retrievers (keyword coverage, BM25, the network) combined with reciprocal rank fusion
+- **Held-out evaluation** with Recall@1, Recall@3 and MRR, so changes are measured instead of guessed ([decision record](docs/adr/0004-hybrid-ranking-chosen-by-evaluation.md))
+- **Model cards:** every weights file records its data hash, settings and scores
+- **Feedback loop:** thumbs up in the chat become new training questions
+- Typo fixing, and refusing questions it was never taught
 
-You teach it by writing facts or question and answer pairs in a `.txt` file and running one command. It answers by finding the trained answer that best fits your question. It does **not** write new sentences, and it only knows what you gave it.
-
-**Applee can:**
-- Train one model per text file, and switch between your models from the chat screen
-- Learn from plain sentences or from `Q:` and `A:` pairs, including several ways of asking the same thing
-- Fix typos in a question ("capitl of japn") and say what it corrected
-- Refuse questions it was never taught, instead of guessing
-- Stream its steps and answer live, and stop an answer part way
-- Report how it reached an answer, including the other answers it considered
-- Check itself after training, and measure itself on messy questions with `npm run eval`
-- Run with **no dependencies**, only Node.js, and with no internet needed after you have the files
-
-<br/>
-
-## Before You Start
-
-You need **Node.js 18** or newer ([nodejs.org](https://nodejs.org)). Check with `node -v`, and a browser. That is all. There is no `npm install` step.
+**Engineering**
+- Layered architecture with a composition root, validated configuration and one-way dependencies
+- Versioned API (`/v1`), a consistent error format, request ids, rate limiting, health and readiness checks
+- Structured JSON logs and Prometheus metrics at `/metrics`
+- 72 automatic tests including a quality gate, ESLint, TypeScript checking, CI, Docker, an OpenAPI file and architecture decision records
+- Streaming answers, strict Content Security Policy for the client, works offline
 
 <br/>
 
-## Installation
+## Quick Start
 
-Unzip or clone the project, then open a terminal in the `applee` folder.
+You need **Node.js 18 or newer** and a browser. There is no install step.
 
 ```bash
-node -v        # should print v18 or higher
-npm run train  # trains a model from each file in server/data/
-npm test       # optional: runs the 14 automatic tests
+npm run train      # train a model from each file in server/data/
+npm run dev        # start the server and the chat screen together
 ```
+
+Open **http://localhost:5173**, pick a model from the menu in the message box, and try a suggested question. You can also use it from the terminal:
+
+```bash
+npm run ask -- "capitl of japn" --model geography
+```
+
+It was built and tested on Linux with Node 22. It uses nothing specific to Linux, but Windows, macOS, Docker and the GitHub Actions workflow have **not** been tried.
 
 <p align="center">
-  <img alt="Applee start screen: a greeting, the message box and suggested questions" src="assets/screenshots/home.png" width="820">
+  <img alt="A chat where Applee fixes two typos and answers with the thought steps open" src="assets/screenshots/chat.png" width="820">
 </p>
-
-It was built and tested on Linux with Node 22. It uses nothing specific to Linux, but it has not been tried on Windows or macOS.
-
-<br/>
-
-## Your First Chat
-
-```bash
-npm run dev
-```
-
-This starts the server and the client together. Open **http://localhost:5173**, pick a model from the menu at the bottom of the input box (or tap one of the suggested questions), and ask:
-
-```
-what is sweet?
-capitl of japn
-how do I make tea?      (choose the food model)
-```
-
-Here is what a question with typos looks like. Open **Thought for 1s** to see every step, including the corrections and the other answers it considered:
-
-<p align="center">
-  <img alt="A chat where Applee fixes two typos and answers Tokyo is the capital of Japan, with the thought steps open" src="assets/screenshots/chat.png" width="820">
-</p>
-
-To run the two parts in separate terminals instead:
-
-```bash
-npm run server     # terminal 1: http://localhost:3000
-npm run client     # terminal 2: http://localhost:5173
-```
-
-You can also use the server without the client:
-
-```bash
-curl http://localhost:3000/models
-curl -X POST 'http://localhost:3000/chat?stream=0' -d '{"message":"capital of Japan","model":"facts"}'
-```
 
 <br/>
 
@@ -121,14 +92,20 @@ Run these from the project folder.
 
 | Command | What it does |
 |---------|--------------|
-| `npm run dev` | Start the server and the client together |
-| `npm run server` | Start only the server (port 3000) |
-| `npm run client` | Start only the client (port 5173) |
-| `npm run train` | Train every file in `server/data/` |
-| `npm run train -- food` | Train only `server/data/food.txt` |
-| `npm run eval` | Test every model on messy questions (see [Checking Quality](#checking-quality)) |
-| `npm test` | Run the automatic tests |
-| `npm run css` | Rebuild `client/tailwind.css`, only needed if you change the client's classes (needs internet) |
+| `npm run dev` | Start the server (port 3000) and the chat screen (port 5173) |
+| `npm run server` / `npm run client` | Start only one of them |
+| `npm run train` | Train every file in `server/data/` (`-- <name>` for one) |
+| `npm run train -- --feedback` | Also learn from thumbs up saved by the chat |
+| `npm run eval` | Measure every retriever on held-out phrasings |
+| `npm run testset` | Score unseen paraphrases and off-topic questions (`--split dev\|test`, `--seeds`, `--failures`) |
+| `npm run user -- add <name>` | Create a user and print their API key (also `key`, `list`, `revoke`) |
+| `npm run ask -- "question"` | Ask from the terminal (`--model`, `--method`) |
+| `npm run compare` | Compare the current system, BM25, the network and a tiny transformer (a few minutes) |
+| `npm run gradcheck` | Check every autograd operation against numerical gradients |
+| `npm run bench` | How fast answers are produced |
+| `npm test` | The automatic tests (no install needed) |
+| `npm run check` | Lint, type check and tests (needs `npm install` once for the dev tools) |
+| `npm run css` | Rebuild the pre-built stylesheet, only if you change the client's CSS classes |
 
 <br/>
 
@@ -143,149 +120,187 @@ An apple is sweet. A lemon is sour.
 Paris is the capital of France. Tokyo is the capital of Japan.
 ```
 
-**Question and answer pairs.** Use one or more `Q:` lines, then the answer. The answer can run over several lines, and can use `**bold**`, `` `code` `` and `- ` lists:
+**Question and answer pairs.** One or more `Q:` lines, then the answer. The answer can span lines and use `**bold**`, `` `code` `` and `- ` lists:
 
 ```
-Q: How do I cook rice?
-Q: How is rice cooked?
-A: Boil it in water for about 15 minutes, until the grains are soft.
-
-Q: What makes food spicy?
-A: **Chilli** makes food spicy. Common kinds:
-- green chilli
-- red chilli
+Q: What is the capital of France?
+Q: Which city is the capital of France?
+Q: France capital city
+A: Paris is the capital of France.
 ```
 
 Tips:
-- **List several ways to ask.** Every `Q:` line teaches the model another way to reach the same answer.
-- **Use the words people will ask with.** It matches words, not meaning. If people ask about a "fruit", the text needs the word "fruit".
-- **Put different topics in different files.** Small models are faster and give fewer wrong answers.
-- **At least two items** per file. A few hundred works well. Beyond that, training slows down.
-- After changing a file, run `npm run train -- <name>`. The chat picks up new weights by itself.
+- **List several ways to ask.** Each `Q:` line is another route to the same answer, and it is the best fix for a refused question.
+- **Use the words people will ask with.** It matches words, not meaning.
+- **Keep topics in separate files.** Small models are faster and give fewer wrong answers.
+- The sample files are `facts` (sentences), `food` (Q&A with formatting) and `geography` (24 answers with three phrasings each, used by the evaluation).
 
 <br/>
 
-## Training Options
+## Training From the Browser
 
-Put options after `--` so npm passes them on:
+Run `npm run dev`, open the chat and choose **Train a model**. Upload a text file in the format above, press **Train**, and watch the loss fall. The finished model appears in the chat's model menu.
+
+- Uploading changed text under the same name makes a new version.
+- One job runs at a time. You can cancel it, or retry a failed or cancelled one.
+- A training process that dies is retried up to three times. Jobs interrupted by a server crash start again from the beginning.
+- Uploads are limited to 200,000 bytes and stored under `server/data/platform/`, which git ignores.
+
+`npm run dev` switches this on. `npm run server` leaves it off unless you set `PLATFORM=1`. Not yet supported: deleting datasets, jobs or users, and `--feedback` for uploaded data.
+
+### Versions and deployment
+
+Every training run keeps a new version. The first goes live by itself; later ones wait until you press **Deploy**. **Roll back** returns to the previous one, and **Compare** asks two versions the same questions (your own `Q:`/`A:` blocks, or the training questions).
+
+### API keys and users
+
+On your own computer no key is needed. To share the server, create users:
 
 ```bash
-npm run train -- food --epochs 200 --hidden 64 --lr 0.05 --seed 7
+npm run user -- add ann        # prints ann's key once
+curl "http://localhost:3000/v1/chat?stream=0" -H "Authorization: Bearer <key>" -d '{"model":"my-notes","message":"..."}'
+```
+
+Each user's datasets, models and feedback are separate. **Deploy** or **New key** also gives a key that can only chat with that one model, for use from another program. Creating the first user ends key-free access to uploaded models; `npm run user -- key local` prints a key for data made before that. Built-in models stay public. Put HTTPS in front of a shared server, and set `AUTH=required` behind a reverse proxy.
+
+## Training Options
+
+```bash
+npm run train -- geography --epochs 200 --hidden 64 --lr 0.05 --seed 7
 ```
 
 | Option | Default | Description |
 |--------|---------|-------------|
 | `<name>` | all files | Train only `server/data/<name>.txt` |
 | `--epochs N` | `150` | How many times it studies every question |
-| `--hidden N` | `32` | Neurons in the hidden layer. More can learn more, and is slower |
-| `--lr X` | `0.1` | Learning rate: how big each correction is |
-| `--decay X` | `0.0001` | Weight decay: a small pull that keeps weights from growing too large |
-| `--seed N` | `1` | Starting point for the random numbers. The same seed gives the same weights |
+| `--hidden N` | `32` | Neurons in the hidden layer |
+| `--lr X` | `0.1` | Learning rate: the size of each correction |
+| `--decay X` | `0.0001` | Weight decay: a small pull that keeps weights from growing |
+| `--seed N` | `1` | The same seed gives the same weights |
+| `--feedback` | off | Add questions from saved thumbs up |
+
+Training also writes a **model card** into the weights file: the data hash, settings, best epoch and self-check score. `GET /v1/models/<name>` returns it.
 
 <br/>
 
-## How Training Works
+## How It Works
 
-1. **Read the file.** Split it into items: a `Q:`/`A:` block is one item with several questions, and each plain sentence is an item that answers itself.
-2. **Clean the text.** Lowercase everything, drop filler words (`the`, `is`, `how`...), and trim a plural `s`. Every distinct word goes into the **vocabulary**, and Applee counts how many items use each word, so that rare words can count for more later.
-3. **Build the network.** Words go in. A hidden layer of `tanh` neurons sits in the middle. The output has one score for each item, turned into probabilities with softmax. The weights start as small random numbers.
-4. **Make practice questions.** Every question is practised many times, each time with a random 60% of its words, so the network learns to recognise an answer from part of a question.
-5. **Learn.** The network guesses, and the guess is compared with the right item. The error is passed backwards (backpropagation) and each weight that was used moves a little to reduce it, with a small pull towards zero (weight decay). Steps get smaller near the end.
-6. **Keep the best.** Every few epochs it tests itself, and it keeps the weights from the best round rather than the last one.
-7. **Save.** It writes `server/weights/<name>.json`, holding the weights, vocabulary, items, word counts, suggested questions and the self-check score.
+**Training.** Text is cleaned (lowercase, filler words and plural `s` removed) and every distinct word gets a number. A question becomes a vector with a 1 for each word it contains. The network is `words → tanh hidden layer → one softmax score per answer`. For each question it guesses, measures its error with cross-entropy, passes the blame backwards (backpropagation) and nudges the weights. It practises on random 60% pieces of each question so it can recognise an answer from part of a question, and it keeps the weights from its best round.
 
-<br/>
+**Answering.** A question goes through four stages:
 
-## How Answering Works
+1. **Clean and fix typos.** An unknown word is replaced by the closest known word if it is one or two letters away (`japn` becomes `japan`). A guard stops real words being "corrected" into a prefix of themselves, so `seat` stays `seat` and is not turned into `sea`.
+2. **Score every answer three ways.**
+   - *Coverage:* the share of the question's rare-word weight that the answer contains
+   - *BM25:* the standard search-engine keyword ranking
+   - *Dense:* the probability from the trained network
+3. **Fuse.** The three rankings are combined with reciprocal rank fusion, which uses only each answer's position in each list, so no score needs scaling.
+4. **Decide.** An answer must cover at least 50% of the question, and words the model has never seen count against it. If nothing qualifies, Applee says so.
 
-1. The question gets the same cleaning as the training text.
-2. **Typo fixing.** A word the model has never seen is replaced by the closest known word if it is one or two letters away (`japn` becomes `japan`). Words with no close match are ignored, but they count against the match.
-3. **Overlap score.** Each word has a weight, and rare words count more. An item's overlap is the share of the question's total weight that it contains.
-4. **Network score.** The network gives every item a probability.
-5. **Final score** = overlap + 0.5 × network probability.
-6. Items with at least **50% overlap** and a score close to the best one are kept, up to two.
-7. If none qualify, it says it hasn't learned that. The 50% cutoff is `MIN_MATCH` in `server/src/engine.js`.
-
-For example, `capital of Japan` has two words. "Tokyo is the capital of Japan" contains both, so it overlaps 100%. "Paris is the capital of France" contains only `capital`, a common word, so it scores about 38% and is dropped. The steps shown in the chat list every correction and the other items it considered.
+Every formula (forward pass, backpropagation, idf, BM25, fusion, edit distance, evaluation metrics) is written out in [docs/MATHS.md](docs/MATHS.md), next to the file that implements it.
 
 <br/>
 
-## Checking Quality
+## Measuring Quality
 
-**Self-check** (printed by `npm run train`): how often the network picks the right item when it sees only part of a question. This uses the training questions, so it shows the network learned the text.
-
-**Evaluation** (`npm run eval`): asks each model messy versions of its own questions (about 30% of the words dropped, sometimes one typo), and scores the overlap part, the network part and the two together. It also asks five off-topic questions and counts how many it wrongly answered.
+`npm run eval` trains each model in memory with the **last phrasing of every answer held out**, then ranks those unseen phrasings and 240 messy versions of the training questions with every method. Nothing is saved.
 
 ```
-facts: 10 items, 50 messy questions
-  overlap only   98.0%
-  network only   98.0%
-  both (server)  98.0%
-  off-topic questions answered by mistake: 0 of 5
+geography: 24 answers, 24 held-out phrasings, 240 messy questions
+  (* = used by the server)   R@1 = right answer first, R@3 = in the top three, MRR = mean reciprocal rank
+  held-out phrasings   R@1  R@3  MRR
+  coverage   1.00 1.00 1.00
+  bm25       1.00 1.00 1.00
+  dense      0.96 1.00 0.98
+  weighted   0.96 1.00 0.98
+  rrf        0.96 1.00 0.98
+  rrf3 *     1.00 1.00 1.00
+  messy questions      R@1  R@3  MRR
+  coverage   0.75 0.87 0.82
+  bm25       0.77 0.87 0.83
+  dense      0.77 0.89 0.83
+  weighted   0.77 0.89 0.83
+  rrf        0.78 0.87 0.83
+  rrf3 *     0.76 0.89 0.83
+  server on held-out questions: 83% right, 0% wrong, 17% refused; off-topic answered by mistake: 1 of 7
 ```
 
-Both measures use questions made from the training text, so they show how robust the model is, not whether it knows facts you never gave it. On the small sample files the three scores come out close. Run it on your own larger data to see where each part helps.
+How to read it honestly:
+- The test set is small. One question is worth about 0.04, so the table shows that the chosen method is **no worse** than the others, not that it is clearly better.
+- The network alone does about as well as the keyword scorers on this data. Its place here is to be a real, trainable component, and the evaluation will show if it starts to matter on larger data.
+- The server never answered wrongly on held-out questions. It refused 17% because they used words absent from the training text, which is the trade-off explained in [ADR 0005](docs/adr/0005-unknown-words-count-against-a-match.md). One off-topic question still gets an answer ("tallest mountain on Mars" gets the Everest sentence), because word matching cannot tell the difference.
+- A test (`server/test/quality.test.js`) fails if held-out MRR falls below 0.95, so a change cannot quietly make the model worse.
 
-**Tests** (`npm test`): 14 automatic tests cover the text parsing, typo fixing, answers and refusals, and the API (errors, streaming, rate limiting).
+Speed (`npm run bench`, in-process, 24 answers, on my test machine): about 0.03 ms per question and 16,000 questions per second.
+
+### Harder questions
+
+The held-out phrasings above share most of their words with the training questions. `npm run testset` asks reworded and off-topic questions from `server/eval_sets/`, and Applee does much worse: on the sealed split it answers **17%** of paraphrases right (81% refused, 1 wrong of 70) and answers **9 of 40** off-topic questions it should refuse. The questions were written by one author and are deliberately hard. Full numbers and limits: [docs/results/01-baseline.md](docs/results/01-baseline.md).
+
+### A tiny transformer
+
+A subword tokenizer and transformer encoder, written from scratch, were compared with the current methods. The transformer ranked unseen wording worse (test R@1 0.46 against 0.84), so **the server does not use it** and the default is unchanged. The same comparison showed that answering by the existing network's probability would answer far more paraphrases, but also more off-topic questions. Details: [docs/results/02-encoder.md](docs/results/02-encoder.md).
+
+<br/>
+
+## Learning From Feedback
+
+```mermaid
+flowchart LR
+  A[Thumbs up in the chat] --> B[POST /v1/feedback]
+  B --> C[(data/feedback/model.jsonl)]
+  C --> D["npm run train -- --feedback"]
+  D --> E[New question added to that answer]
+  E --> F[Model card records how many]
+```
+
+A thumbs-up saves the question and the answer it was given. `npm run train -- --feedback` adds each new question as another way to reach that answer, and ignores duplicates and answers that no longer exist. A thumbs-down is recorded (and counted in `/metrics`) but not used for training yet. Feedback files are git-ignored because they contain what people asked.
 
 <br/>
 
 ## The API
 
+Full description in [docs/openapi.yaml](docs/openapi.yaml). A test checks that every route in that file really exists.
+
 | Request | Description |
 |---------|-------------|
-| `GET /health` | `{"ok":true,"models":2}` |
-| `GET /models` | List of models: `name`, `items`, `words`, `recall`, `trainedAt`, `examples` |
-| `POST /chat` | Body `{"message":"...","model":"facts"}`. Streams server-sent events |
-| `POST /chat?stream=0` | The same, but returns one JSON object: `{steps, text, confidence}` |
+| `GET /health` | Is the process alive |
+| `GET /ready` | `200` when at least one model can be served, otherwise `503` |
+| `GET /metrics` | Prometheus metrics |
+| `GET /v1/models` | List of models: `name`, `items`, `words`, `recall`, `trainedAt`, `examples` |
+| `GET /v1/models/:name` | The model card |
+| `POST /v1/chat` | Ask a question. Streams events |
+| `POST /v1/chat?stream=0` | The same as one JSON object |
+| `POST /v1/feedback` | Rate an answer: `{model, question, answer, rating: "up" \| "down"}` |
 
-`/chat` sends these events as they happen:
-
+```bash
+curl -X POST 'http://localhost:3000/v1/chat?stream=0' -d '{"message":"capitl of japn","model":"geography"}'
 ```
-event: step     data: "Corrected “japn” to “japan”"
-event: token    data: "Tokyo "
-event: done     data: {"confidence":100}
+```json
+{
+  "model": "geography",
+  "steps": ["Read your question: “capitl of japn”", "Corrected “capitl” to “capital”", "Corrected “japn” to “japan”", "…"],
+  "text": "Tokyo is the capital of Japan.",
+  "confidence": 100,
+  "answered": true,
+  "alternatives": [{ "answer": "Paris is the capital of France.", "coverage": 38 }]
+}
 ```
 
-`step` events describe what the server did, `token` events are the answer word by word, and `done` carries the match percentage. Closing the connection stops the answer.
+Streaming sends `step`, `token` and `done` events as they happen, and closing the connection stops the work.
 
-Errors come back as `{"error":"..."}`: `400` for an empty, over-long (500 characters) or malformed question, `404` for an unknown model, `413` for a body over 10 KB, and `429` when one address asks more than `RATE_LIMIT` times a minute (default 60). Requests are logged one per line.
+**Errors** always look like `{"error":{"code":"...","message":"..."}}`: `400` invalid or empty message (over 500 characters), `404` unknown model, `413` body over 10 KB, `429` too many requests (with a `Retry-After` header, default 60 questions a minute per address).
+
+Every response has an `X-Request-Id` header, and the same id is in the logs. Send your own `X-Request-Id` to follow a request through.
 
 <br/>
 
-## The Client
+## The Chat Screen
 
-The client is a single page that you can serve from anywhere. Its styling is already built into `tailwind.css`, so it **needs no internet**. It finds the server through `client/config.js`:
-
-```js
-window.APPLEE_API = 'http://localhost:3000';
-```
-
-`npm run client` builds that file from the `API_URL` environment variable, so you can point it elsewhere without editing:
-
-```bash
-API_URL=https://my-server.example.com npm run client
-```
-
-If you host the client as plain files, edit `config.js` instead.
-
-What the screen offers:
-- A status light that shows whether the server is online and how many models it has
-- A model menu with each model's size, self-check score and training age, plus suggested questions for the chosen model
-- A **Stop** button while it answers, and a **Thought for Ns** section listing the steps
-- A history sidebar with search. Double-click a chat to rename it
-- Copy and retry under each answer, and a button to jump back to the latest message
-- Shortcuts: `Ctrl/⌘ K` new chat, `/` focus the input, `Esc` stop or close a menu
-- A header with the chat title and a `···` menu to rename or delete it, and a slim one-line message box inside a chat
-- Thin scrollbars, light and dark appearance that follow your system, and a layout that works on a phone
-- Only the message being written is redrawn, so the page never flashes or jumps while it thinks
-
-**Fonts.** Claude uses its own custom fonts, which can't be included here. Applee ships two free look-alikes, Inter for the interface and Source Serif 4 for answers (both under the SIL Open Font License, in `client/fonts/`). To use other fonts, change the two `@font-face` rules at the top of `client/style.css`.
-
-The model menu lists each model with its size, self-check score and when it was trained. The sidebar keeps your chats and has search. On a phone the same page fits a narrow screen.
+The client is plain HTML, CSS and JavaScript, with its styling pre-built, so it works offline.
 
 <p align="center">
-  <img alt="The model menu listing the facts and food models" src="assets/screenshots/models.png" width="520">
+  <img alt="The model menu with the geography, food and facts models" src="assets/screenshots/models.png" width="520">
   <img alt="The sidebar with chat search" src="assets/screenshots/sidebar.png" width="520">
 </p>
 
@@ -293,47 +308,163 @@ The model menu lists each model with its size, self-check score and when it was 
   <img alt="Applee on a phone" src="assets/screenshots/mobile.png" width="240">
 </p>
 
-Chats are saved in your browser's local storage. They stay on that device and don't go to the server.
+- A status light shows whether the server is online and how many models it has
+- A model menu with each model's size, self-check score and age, and suggested questions from the chosen model's own data
+- A **Stop** button, a **Thought for Ns** section listing the steps, and a button to jump to the latest message
+- Thumbs up and down that are sent to the server, copy and retry under each answer
+- A history sidebar with search and rename (double-click), and shortcuts: `Ctrl/⌘ K` new chat, `/` focus the input, `Esc` stop
+- Only the message being written is redrawn, so the page never flashes while it thinks
+- Light and dark appearance that follow your system, thin scrollbars, and a layout for phones
+
+Fonts: Claude's own fonts can't be included, so Applee ships two free look-alikes, Inter and Source Serif 4 (SIL Open Font License, in `client/fonts/`). Chats are saved in your browser only. Point the client at another server with `API_URL=https://... npm run client`, or by editing `client/config.js`.
 
 <br/>
 
-## Deploying
+## Architecture
 
-The server needs Node.js and nothing else. The client is static files plus the small `serve.js`.
-
-**Server on a Node host** (Render, Railway and similar): use the `server` folder, run `node server.js`, and set `HOST=0.0.0.0`. The host usually sets `PORT` for you.
-
-**Server with Docker:**
-
-```bash
-cd server
-docker build -t applee-server .
-docker run -p 3000:3000 applee-server
+```mermaid
+flowchart LR
+  UI[Chat screen] -- "/v1/chat (SSE)" --> HTTP[http]
+  HTTP --> ML[ml] --> CORE[core]
+  HTTP --> INFRA[infra]
+  INFRA --> W[(weights + model card)]
 ```
 
-**Client:** serve the `client` folder as static files, or run `node serve.js` with `API_URL` set to your server's address. Set `CORS_ORIGIN` on the server to the client's address if you want to limit which website may call it.
+Dependencies point inwards: `core` (pure functions) imports nothing, `ml` imports `core`, `infra` and `http` import both, and `bootstrap.js` is the one place that connects everything. The full picture, the request journey and the model life cycle are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and these design decisions are recorded in [docs/adr](docs/adr):
 
-Before you share a link:
-- **Weights are files.** If you retrain, upload the new `server/weights/` files and redeploy. Most free hosts erase changes made while running.
-- **There is no login.** The rate limit only slows people down. Anyone with the link can ask questions, so don't train on private text and host it publicly. Behind a proxy, every visitor may appear as one address and share one limit.
-- This has been run locally only. Docker and the hosting services above have **not** been tried.
+1. [Retrieve answers instead of generating them](docs/adr/0001-retrieval-not-generation.md)
+2. [No runtime dependencies](docs/adr/0002-zero-runtime-dependencies.md)
+3. [Stream answers with server-sent events](docs/adr/0003-server-sent-events.md)
+4. [Rank with three retrievers, chosen by measurement](docs/adr/0004-hybrid-ranking-chosen-by-evaluation.md)
+5. [Unknown words count against a match](docs/adr/0005-unknown-words-count-against-a-match.md)
+6. [Train in separate processes, with a queue kept in files](docs/adr/0006-file-based-training-queue.md)
+7. [API keys and one folder per user](docs/adr/0007-api-keys-and-per-user-folders.md)
 
 <br/>
 
-## Compared With a Real AI Model
+## Engineering Quality
+
+| Check | Command | What it covers |
+|-------|---------|----------------|
+| Tests | `npm test` | 76 tests: the optional language model's connection, model versions, API keys and user isolation, uploading, the training queue and crash recovery, the tokenizer and encoder, autograd gradients, the question sets and their scorer, text and typo fixing, BM25, fusion, metrics, rate limiter, config, answers and refusals, repeatable training, the held-out quality gate, every API route, error shape, streaming, CORS, rate limit, metrics, feedback, and OpenAPI against the real routes |
+| Lint | `npm run lint` | ESLint recommended rules plus `eqeqeq`, `prefer-const`, `no-var` |
+| Types | `npm run typecheck` | TypeScript checks the JavaScript through JSDoc (`checkJs`), with no build step |
+| CI | `.github/workflows/ci.yml` | Tests on Node 18, 20 and 22; lint, types, training and evaluation; the LLM tests with uv and pip; Docker Compose and a `kind` cluster |
+
+`npm test` needs no install. Lint and type checking need `npm install` once, which adds only development tools. On 2026-12-26 the tests passed on Node 18.20.8, 20.20.2 and 22.24.0, and lint and the type check passed. The workflow itself has not run on GitHub yet.
+
+<br/>
+
+## Running It For Real
+
+For a public chat-only demo see [docs/DEPLOY.md](docs/DEPLOY.md). Nothing is deployed yet.
+
+**With Docker Compose:**
+
+```bash
+docker compose up --build        # chat screen at http://localhost:5173
+```
+
+Both containers have health checks and CPU and memory limits, and the chat screen
+starts once the server is healthy. On Linux the server runs as user 1000, so
+`server/data` must be writable by that user for feedback to be saved.
+
+**On Kubernetes:** see [k8s/README.md](k8s/README.md), which also says what has not
+been run.
+
+**Without Docker:** run `node server/server.js` with `HOST=0.0.0.0` on a Node host, and serve the `client` folder as static files (or run `client/serve.js` with `API_URL` set). Set `CORS_ORIGIN` to the client's address to limit who may call the API.
+
+**Operating it:**
+- Logs are JSON lines on standard output, with a request id on every line. Set `LOG_LEVEL` to `debug`, `info`, `warn`, `error` or `silent`.
+- Scrape `/metrics` for requests by route and status, questions answered or refused per model, answer time, rate-limit hits and feedback counts. Use `/health` and `/ready` for probes.
+- The server shuts down cleanly on SIGINT and SIGTERM.
+- Retrain while it runs: the server notices the new weights file and loads it.
+
+**Before you share a link:**
+- Built-in models are public: anyone with the link can chat with them, so don't build them from private text. Uploaded models need their owner's key on a shared server. The rate limit only slows people down, and behind a proxy every visitor may look like one address. Leave `PLATFORM` off on a public demo.
+- Weights, feedback and the rate limiter live in one process's memory or disk. Several server copies would need shared storage.
+
+<br/>
+
+## Optional: Fine-Tune a Language Model
+
+`llm/` holds a second, separate track: QLoRA fine-tuning of a small open model on the
+same Q:/A: files. It needs Python and several gigabytes of libraries, and the app above
+runs without it. Runs are recorded in MLflow, `llm/evaluate.py` compares it with the
+current system, and with `LLM_URL` set it appears in the chat screen as `llm-finetuned`.
+The real model has not been trained or measured yet, so nothing is claimed about its
+quality. See [llm/README.md](llm/README.md).
+
+## Results
+
+Measured on 2026-12-25 and 26, on one machine without a GPU. The question sets were
+written by one person and are small, so treat differences of a few questions as noise.
+
+**The model in use**, on the sealed questions it was never trained on:
+
+| | Result |
+|---|---|
+| Reworded questions answered right | 12 of 70 (17%) |
+| Reworded questions answered wrong | 1 of 70 |
+| Off-topic questions answered by mistake | 9 of 40 |
+
+**What was tried against it.** None of these became the default.
+
+| Alternative | Result |
+|---|---|
+| Transformer written from scratch ([details](docs/results/02-encoder.md)) | ranked the right answer first less often: 46% against 84% |
+| Answer by the network's probability ([details](docs/results/02-encoder.md)) | many more right answers, but also more wrong or off-topic ones |
+| Fine-tuned language model ([llm/](llm/README.md)) | **not measured**: the real model has not been trained |
+
+**Not run yet:** training the real language model, anything on a GPU, the Kubernetes
+files on a cluster, the CI workflow on GitHub, and the public demo.
+
+<br/>
+
+## Limits
+
+Beyond the differences from a large model shown below:
+
+- Most reworded questions are refused, because matching needs the words you trained on.
+- It is built for one server: keys, feedback, jobs and the rate limit are kept on its disk or in its memory.
+- API keys do not expire, users cannot be deleted, and there has been no independent security review.
+- Use HTTPS in front of it before sending a key over a network.
 
 | A real model (like Claude) | Applee |
 |----------------------------|--------|
 | Billions of weights, trained on huge amounts of text | A few thousand weights, trained on your text in seconds |
 | Writes new sentences | Returns answers from your training text |
 | Understands related words and meaning | Matches the words you used, and fixes small typos (`fruit` will not find `apple`) |
-| Reasons and uses tools | Matches and ranks |
 | Can answer almost anything | Answers only what it was trained on, and says so otherwise |
 
-Applee is for **learning how this works**: you can read all of it in an afternoon, change a number and watch the result change.
+Applee is for **learning how this works** and for showing an end-to-end machine learning project: data, training, evaluation, serving, monitoring and feedback.
 
 <br/>
 
+## Project Layout
+
+```
+package.json                 every command above
+docs/                        ARCHITECTURE.md, openapi.yaml, adr/ (decision records)
+server/
+  server.js                  entry point (start, shut down cleanly)
+  train.js  eval.js  ask.js  bench.js
+  src/core/                  text, nn, bm25, fusion, metrics (pure, no I/O)
+  src/ml/                    trainer, engine, reply, split, feedback, constants
+  src/infra/                 model store, feedback store, rate limiter, logger, metrics
+  src/http/                  app (routes), errors, sse
+  src/config.js  bootstrap.js
+  test/                      the automatic tests
+  data/<name>.txt            your training text
+  weights/<name>.json        trained models, each with a model card
+client/                      index.html  app.js  style.css  tailwind.css  serve.js  fonts/
+scripts/dev.js               runs server and client together
+Dockerfile  Dockerfile.client  docker-compose.yml  render.yaml  .github/workflows/ci.yml
+k8s/                         Kubernetes files
+llm/                         optional: fine-tune a language model (Python)
+```
+
+<br/>
 
 ## Environment Variables
 
@@ -342,10 +473,18 @@ Applee is for **learning how this works**: you can read all of it in an afternoo
 | `PORT` | server, client | Port to listen on (server `3000`, client `5173`) |
 | `HOST` | server, client | Address to listen on (default `127.0.0.1`, use `0.0.0.0` on a host) |
 | `PACE_MS` | server | Pause between steps in milliseconds (default `300`, `0` for none) |
-| `CORS_ORIGIN` | server | Which website may call the API (default `*`, any) |
-| `RATE_LIMIT` | server | Chat requests per minute for each address (default `60`) |
-| `QUIET` | server | Set to anything to hide the request log |
+| `RATE_LIMIT` | server | Questions per minute for each address (default `60`) |
+| `CORS_ORIGIN` | server | Allowed websites, comma separated (default `*`, any) |
+| `LOG_LEVEL` | server | `debug`, `info` (default), `warn`, `error` or `silent` |
+| `QUIET` | server | Same as `LOG_LEVEL=silent` |
+| `PLATFORM` | server | `1` allows uploading and training from the browser (default off) |
+| `PLATFORM_ORIGINS` | server | Web pages allowed to do that (default `CORS_ORIGIN`, or the local chat screen) |
+| `AUTH` | server | `required` asks for a key even on your own computer |
+| `LLM_URL` | server | Address of `llm/serve.py`, to offer the fine-tuned language model in the chat (default off) |
+| `LLM_TIMEOUT_MS` | server | How long to wait for its answer (default `120000`) |
 | `API_URL` | client | Address of the server (default `http://localhost:3000`) |
+
+A bad value (for example `PORT=abc`) stops the server at start-up with a message that names the variable.
 
 <br/>
 
@@ -353,14 +492,12 @@ Applee is for **learning how this works**: you can read all of it in an afternoo
 
 | Problem | Solution |
 |---------|----------|
-| `Cannot reach the server` in the chat | Start it with `npm run server`, or check that `client/config.js` or `API_URL` points to it. The status light at the top shows if it is reachable |
+| `Cannot reach the server` in the chat | Start it with `npm run server`. The status light at the top shows if it is reachable |
 | The model menu says `No trained model` | Run `npm run train`. The chat notices within ten seconds |
-| `That model has no weights yet` | Run `npm run train -- <name>` |
 | `These weights are from an older version` | Weights from an earlier Applee. Run `npm run train` |
-| `I haven't learned that` | The question isn't covered by the training text. Add an item that uses the same words, and retrain |
-| It returns the wrong item | Add `Q:` lines for how people really ask, make the facts more specific, or raise `MIN_MATCH` in `server/src/engine.js` |
-| `needs at least two items, skipped` | The `.txt` file has fewer than two items |
+| `I haven't learned that` | Add an item or a `Q:` line that uses the same words, then retrain |
+| It answers when it should not | Hard cases exist ([ADR 0005](docs/adr/0005-unknown-words-count-against-a-match.md)). Raise `MIN_MATCH` in `server/src/ml/constants.js` |
 | `Too many questions` | You passed `RATE_LIMIT` for the minute. Wait, or raise it |
-| `EADDRINUSE` / address already in use | Something else uses the port. Set `PORT=3001` (and `API_URL` for the client) |
+| `EADDRINUSE` | Something else uses the port. Set `PORT=3001` (and `API_URL` for the client) |
+| `npm run lint` or `typecheck` fails with "not found" | Run `npm install` once to get the dev tools |
 | Works on your machine but not from another device | Set `HOST=0.0.0.0` on the server and use the computer's address in `API_URL` |
-| `node: command not found` | Install Node.js 18 or newer |

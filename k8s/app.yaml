@@ -1,0 +1,119 @@
+# The core app. See k8s/README.md.
+apiVersion: v1
+kind: Namespace
+metadata: { name: applee }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: applee-feedback, namespace: applee }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: applee-platform, namespace: applee }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: server, namespace: applee }
+spec:
+  replicas: 1                  # feedback, keys and the rate limit live in one copy
+  strategy: { type: Recreate } # so two copies never write the same files
+  selector: { matchLabels: { app: applee-server } }
+  template:
+    metadata: { labels: { app: applee-server } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: server
+          image: applee-server:latest
+          imagePullPolicy: IfNotPresent
+          ports: [{ name: http, containerPort: 3000 }]
+          env:
+            - { name: CORS_ORIGIN, value: "http://localhost:5173" }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 20
+          readinessProbe:       # fails until there is at least one trained model
+            httpGet: { path: /ready, port: http }
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: feedback, mountPath: /app/server/data/feedback }
+            - { name: platform, mountPath: /app/server/data/platform }
+      volumes:
+        - name: feedback
+          persistentVolumeClaim: { claimName: applee-feedback }
+        - name: platform
+          persistentVolumeClaim: { claimName: applee-platform }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: server, namespace: applee }
+spec:
+  selector: { app: applee-server }
+  ports: [{ port: 3000, targetPort: http }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: client, namespace: applee }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: applee-client } }
+  template:
+    metadata: { labels: { app: applee-client } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: client
+          image: applee-client:latest
+          imagePullPolicy: IfNotPresent
+          ports: [{ name: http, containerPort: 5173 }]
+          env:
+            # the address the browser uses, which is the forwarded port and not the cluster name
+            - { name: API_URL, value: "http://localhost:3000" }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 128Mi }
+          livenessProbe:
+            httpGet: { path: /, port: http }
+            periodSeconds: 20
+          readinessProbe:
+            httpGet: { path: /, port: http }
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: client, namespace: applee }
+spec:
+  selector: { app: applee-client }
+  ports: [{ port: 5173, targetPort: http }]

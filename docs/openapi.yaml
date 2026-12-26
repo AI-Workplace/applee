@@ -1,0 +1,155 @@
+openapi: 3.0.3
+info:
+  title: Applee API
+  version: 3.0.0
+  description: Ask questions of models trained on your own text. Errors always look like {"error":{"code":"...","message":"..."}}.
+servers:
+  - url: http://localhost:3000
+paths:
+  /health:
+    get:
+      summary: Liveness check
+      responses: { '200': { description: The process is running } }
+  /ready:
+    get:
+      summary: Readiness check (at least one model is available)
+      responses: { '200': { description: Ready }, '503': { description: No models trained yet } }
+  /metrics:
+    get:
+      summary: Prometheus metrics
+      responses: { '200': { description: Plain-text metrics } }
+  /v1/models:
+    get:
+      summary: List trained models
+      description: 'With LLM_URL set and the service running, also lists llm-finetuned (generated: true).'
+      responses: { '200': { description: Array of model summaries (name, items, words, recall, trainedAt, examples, version) } }
+  /v1/models/{name}:
+    get:
+      summary: The model card for one model
+      parameters: [ { name: name, in: path, required: true, schema: { type: string } } ]
+      responses: { '200': { description: Model card }, '404': { description: Unknown model } }
+  /v1/chat:
+    post:
+      summary: Ask a question
+      description: Streams server-sent events (step, token, done). Add ?stream=0 for a single JSON object.
+      parameters: [ { name: stream, in: query, required: false, schema: { type: string, enum: ['0'] } } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [message, model], properties: { message: { type: string, maxLength: 500 }, model: { type: string } } }
+      responses:
+        '200': { description: 'The answer. JSON: {model, steps, text, confidence, answered, alternatives}. Answers from llm-finetuned also have generated: true.' }
+        '400': { description: Invalid or empty message }
+        '404': { description: Unknown model }
+        '413': { description: Body over 10 KB }
+        '429': { description: Rate limit reached (see the Retry-After header) }
+        '503': { description: The language model is busy or not available (llm-finetuned only) }
+  /v1/feedback:
+    post:
+      summary: Rate an answer (used by `npm run train -- --feedback`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [model, question, answer, rating], properties: { model: { type: string }, question: { type: string }, answer: { type: string }, rating: { type: string, enum: [up, down] } } }
+      responses: { '201': { description: Recorded }, '400': { description: Invalid }, '404': { description: Unknown model }, '429': { description: Rate limit reached } }
+  /v1/datasets:
+    get:
+      summary: List uploaded datasets (needs PLATFORM=1)
+      responses: { '200': { description: Array of datasets } }
+    post:
+      summary: Upload a training file as a new version (needs PLATFORM=1)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [name, text], properties: { name: { type: string }, text: { type: string, maxLength: 200000 } } }
+      responses: { '201': { description: New version }, '200': { description: Same text as the latest version }, '400': { description: Invalid }, '409': { description: Name of a built-in model }, '413': { description: Too large } }
+  /v1/datasets/{name}:
+    get:
+      summary: All versions of one dataset
+      parameters: [ { name: name, in: path, required: true, schema: { type: string } } ]
+      responses: { '200': { description: Versions }, '404': { description: Unknown dataset } }
+  /v1/jobs:
+    get:
+      summary: List training jobs, newest first
+      responses: { '200': { description: Array of jobs } }
+    post:
+      summary: Queue a training job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [dataset], properties: { dataset: { type: string }, version: { type: integer }, epochs: { type: integer }, hidden: { type: integer }, lr: { type: number }, seed: { type: integer } } }
+      responses: { '201': { description: Queued }, '400': { description: Invalid }, '404': { description: Unknown dataset } }
+  /v1/jobs/{id}:
+    get:
+      summary: One job with its progress so far
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      responses: { '200': { description: Job }, '404': { description: Unknown job } }
+  /v1/jobs/{id}/events:
+    get:
+      summary: Live progress as server-sent events (job, progress, reset)
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      responses: { '200': { description: Event stream }, '404': { description: Unknown job } }
+  /v1/jobs/{id}/cancel:
+    post:
+      summary: Cancel a queued or running job
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      responses: { '200': { description: Cancelled }, '404': { description: Unknown job }, '409': { description: Already finished } }
+  /v1/jobs/{id}/retry:
+    post:
+      summary: Run a failed or cancelled job again
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      responses: { '200': { description: Queued again }, '404': { description: Unknown job }, '409': { description: Not failed or cancelled } }
+  /v1/me:
+    get:
+      summary: Who the request is signed in as
+      responses: { '200': { description: User name }, '401': { description: Key needed or not accepted } }
+  /v1/registry:
+    get:
+      summary: Your models with all their versions
+      responses: { '200': { description: Array of models } }
+  /v1/registry/{name}:
+    get:
+      summary: One model, its versions and its keys (never the secrets)
+      parameters: [ { name: name, in: path, required: true, schema: { type: string } } ]
+      responses: { '200': { description: Model }, '404': { description: Unknown model } }
+  /v1/registry/{name}/deploy:
+    post:
+      summary: Serve a version. The first time, a key for this model is returned once.
+      parameters: [ { name: name, in: path, required: true, schema: { type: string } } ]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [version], properties: { version: { type: integer } } }
+      responses: { '200': { description: Deployed }, '404': { description: Unknown model or version } }
+  /v1/registry/{name}/rollback:
+    post:
+      summary: Serve what was deployed before
+      parameters: [ { name: name, in: path, required: true, schema: { type: string } } ]
+      responses: { '200': { description: Rolled back }, '404': { description: Unknown model }, '409': { description: Nothing earlier } }
+  /v1/registry/{name}/compare:
+    post:
+      summary: Ask two versions the same questions
+      parameters: [ { name: name, in: path, required: true, schema: { type: string } } ]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [a, b], properties: { a: { type: integer }, b: { type: integer }, questions: { type: string } } }
+      responses: { '200': { description: Counts and differences }, '400': { description: No questions }, '404': { description: Unknown model or version } }
+  /v1/registry/{name}/keys:
+    post:
+      summary: Make a key that can only chat with this model
+      parameters: [ { name: name, in: path, required: true, schema: { type: string } } ]
+      responses: { '201': { description: Key, shown once }, '404': { description: Unknown model } }
+  /v1/keys/{id}/revoke:
+    post:
+      summary: Stop a model key working
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      responses: { '200': { description: Revoked }, '404': { description: Unknown key } }
+
+components:
+  securitySchemes:
+    apiKey: { type: http, scheme: bearer, description: "Optional on a local machine with no users. Otherwise needed for anything but the built-in models." }

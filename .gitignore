@@ -22,3 +22,17 @@ Thumbs.db
 # Trained weights (server/weights/*.json) are kept in git on purpose, so a deployed
 # server can answer without training. To train on the host instead, add this line:
 # server/weights/*.json
+
+# user feedback is data about people's questions, keep it out of git
+server/data/feedback/*.jsonl
+coverage/
+
+# datasets, jobs and models uploaded or trained from the browser
+server/data/platform/
+
+# the optional LLM track: generated data, adapters and environments
+llm/out/
+llm/adapter.zip
+.venv-llm/
+.venv/
+__pycache__/

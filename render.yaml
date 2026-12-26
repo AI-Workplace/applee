@@ -1,0 +1,21 @@
+# A chat-only public demo on Render. See docs/DEPLOY.md. Training from the browser stays off.
+services:
+  - type: web
+    name: applee-server
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /ready
+    envVars:
+      - { key: CORS_ORIGIN, sync: false }   # the chat screen's public address, no slash at the end
+      # behind Render's proxy all visitors may count as one address, so allow more
+      - { key: RATE_LIMIT, value: "300" }
+
+  - type: web
+    name: applee-chat
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.client
+    healthCheckPath: /
+    envVars:
+      - { key: API_URL, sync: false }       # the server's public address, no slash at the end

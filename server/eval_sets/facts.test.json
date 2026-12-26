@@ -1,0 +1,24 @@
+{
+  "paraphrases": [
+    {"q":"name a sweet food","answer":"An apple is sweet."},
+    {"q":"name a sour fruit","answer":"A lemon is sour."},
+    {"q":"france's main city","answer":"Paris is the capital of France."},
+    {"q":"which city does india govern from","answer":"New Delhi is the capital of India."},
+    {"q":"is the sun a planet or a star","answer":"The Sun is a star."},
+    {"q":"boiling point of water","answer":"Water boils at 100 degrees Celsius at sea level."},
+    {"q":"which planet does the moon circle","answer":"The Moon orbits the Earth."},
+    {"q":"which summit is highest on earth","answer":"Mount Everest is the highest mountain in the world."},
+    {"q":"name an important indian waterway","answer":"The Ganges is a major river in India."},
+    {"q":"where is the japanese government based","answer":"Tokyo is the capital of Japan."}
+  ],
+  "offTopic": [
+    "what is the capital of peru",
+    "who discovered gravity",
+    "how old is the moon",
+    "what is the melting point of gold",
+    "which is the deepest ocean trench",
+    "how many rings does saturn have",
+    "what language is spoken in france",
+    "how do vaccines work"
+  ]
+}

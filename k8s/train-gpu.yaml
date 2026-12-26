@@ -1,0 +1,42 @@
+# Fine-tune on a GPU node. Needs the NVIDIA device plugin, and `kubectl apply -f k8s/app.yaml` first
+# (it creates the namespace). A finished Job cannot be run again: delete it, then apply.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: applee-llm, namespace: applee }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 10Gi } }
+---
+apiVersion: batch/v1
+kind: Job
+metadata: { name: train-llm, namespace: applee }
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 7200
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: train
+          image: applee-llm:latest
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "python llm/data.py && python llm/train.py"]
+          env:
+            - { name: HF_HOME, value: /app/llm/out/huggingface }
+          resources:
+            requests: { cpu: "2", memory: 8Gi, nvidia.com/gpu: 1 }
+            limits: { cpu: "4", memory: 16Gi, nvidia.com/gpu: 1 }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: out, mountPath: /app/llm/out }
+            - { name: shm, mountPath: /dev/shm }
+      volumes:
+        - name: out
+          persistentVolumeClaim: { claimName: applee-llm }
+        - name: shm
+          emptyDir: { medium: Memory, sizeLimit: 2Gi }

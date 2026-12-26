@@ -1,0 +1,17 @@
+# For uv. pip users install requirements.txt instead; a test keeps the two lists the same.
+[project]
+name = "applee-llm"
+version = "0.1.0"
+description = "Optional LLM track for Applee"
+requires-python = ">=3.11"   # accelerate 1.16 needs it
+dependencies = [
+  "torch==2.16.0",
+  "transformers==5.27.1",
+  "peft==0.22.0",
+  "bitsandbytes==0.51.0",
+  "accelerate==1.16.0",
+  "mlflow==3.19.0",
+]
+
+[tool.uv]
+package = false   # these are scripts, not a library to install

@@ -17,6 +17,7 @@
 <aside id="side" class="hidden fixed md:static inset-y-0 left-0 z-20 w-72 shrink-0 flex-col pt-14 px-2 pb-2 text-sm" style="background:var(--side);border-right:1px solid var(--line)">
   <button id="newChat" class="flex items-center gap-2 text-left px-3 py-2 rounded-lg hv font-medium"><img src="logo.png" alt="" class="w-5 h-5"> New chat <span class="ml-auto text-xs soft font-normal">Ctrl K</span></button>
   <div class="relative mx-1 mt-3"><input id="search" type="text" autocomplete="off" placeholder="Search chats" aria-label="Search chats" class="w-full pl-3 pr-8 py-1.5 rounded-lg bg-transparent text-sm" style="border:1px solid var(--line)"><button id="clearSearch" hidden aria-label="Clear search" class="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md hv soft"></button></div>
+  <a href="train.html" class="block px-3 py-2 rounded-lg hv font-medium">Train a model</a>
   <div class="px-3 pt-4 pb-1 text-xs soft">Recents</div>
   <div id="history" class="flex-1 overflow-auto"></div>
   <div class="flex items-center gap-3 px-3 py-3 border-t" style="border-color:var(--line)">
@@ -49,7 +50,7 @@
     </div>
     <div id="chips" class="flex flex-wrap justify-center gap-2 mt-5"></div>
     <div id="foot" class="hidden items-center justify-between gap-3 text-xs soft mt-2 px-2">
-      <span>Applee only knows what you trained it on. Double-check its answers.</span><span id="slotChat"></span>
+      <span id="footNote">Applee only knows what you trained it on. Double-check its answers.</span><span id="slotChat"></span>
     </div>
     <span id="pickWrap" class="relative inline-block">
       <button id="pick" aria-haspopup="menu" class="flex items-center gap-1.5 text-sm soft hv px-2 py-1.5 rounded-lg"></button>

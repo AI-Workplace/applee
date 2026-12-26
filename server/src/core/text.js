@@ -1,14 +1,21 @@
-// Turning text into words, parsing training files, and fixing typos.
+'use strict';
+// Turning text into words, parsing training files, and fixing typos. Pure functions, no I/O.
 const STOP = new Set('a an the is are was were of to in on at and or what which who how why when where does do tell me about it i you can'.split(' '));
 const norm = w => (w.length > 3 ? w.replace(/s$/, '') : w); // apples -> apple
 const content = s => (s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || []).filter(w => !STOP.has(w)).map(raw => ({ raw, word: norm(raw) }));
 const words = s => content(s).map(x => x.word);
 const sentences = t => t.split(/(?<=[.!?।])\s+|\n+/).map(s => s.trim()).filter(s => words(s).length);
 
+/**
+ * @typedef {{ keys: string[], answer: string, questions: string[] }} Item
+ * keys = every text that should lead to this answer (the questions, then the answer itself).
+ */
+
 // A training file holds blocks separated by blank lines.
 //   Q: question          (one or more Q: lines, then the answer)
 //   A: answer
 // A block without Q: lines is split into sentences, and each sentence answers itself.
+/** @returns {Item[]} */
 function parseData(text) {
   const items = [], seen = new Set();
   const add = item => { if (!seen.has(item.answer)) { seen.add(item.answer); items.push(item); } };
@@ -17,8 +24,8 @@ function parseData(text) {
     const qs = lines.filter(l => /^q:/i.test(l)).map(l => l.slice(2).trim()).filter(Boolean);
     if (qs.length) {
       const answer = lines.filter(l => !/^q:/i.test(l)).map((l, i) => (i === 0 ? l.replace(/^a:\s*/i, '') : l)).join('\n').trim();
-      if (answer) add({ keys: [...qs, answer], answer });
-    } else sentences(lines.join('\n')).forEach(s => add({ keys: [s], answer: s }));
+      if (answer) add({ keys: [...qs, answer], answer, questions: qs });
+    } else sentences(lines.join('\n')).forEach(s => add({ keys: [s], answer: s, questions: [] }));
   }
   return items;
 }
@@ -40,6 +47,7 @@ function correct(m, w) {
   let best = null, bd = max + 1;
   for (const v of m.vocab) {
     if (Math.abs(v.length - w.length) > max) continue;
+    if (v.startsWith(w) || w.startsWith(v)) continue; // seat is a real word, not a typo of sea
     const d = distance(w, v);
     if (d < bd || (d === bd && best !== null && m.df[m.index.get(v)] > m.df[m.index.get(best)])) { best = v; bd = d; }
   }
@@ -57,4 +65,4 @@ function perturb(text, rng, typo = true) {
   return ws.join(' ');
 }
 
-module.exports = { content, words, sentences, parseData, correct, perturb };
+module.exports = { content, words, sentences, parseData, distance, correct, perturb };

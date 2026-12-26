@@ -1,0 +1,8 @@
+# The optional LLM track only. The core app never needs these.
+# Tested together on 2026-12-26 with Python 3.13 on Linux, without a GPU.
+torch==2.16.0
+transformers==5.27.1
+peft==0.22.0
+bitsandbytes==0.51.0
+accelerate==1.16.0
+mlflow==3.19.0

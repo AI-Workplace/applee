@@ -1,0 +1,6 @@
+{
+  "compilerOptions": {
+    "allowJs": true, "checkJs": true, "noEmit": true, "target": "ES2022", "module": "nodenext", "strict": false, "noImplicitAny": false, "skipLibCheck": true, "types": ["node"]
+  },
+  "include": ["server/src/**/*.js", "server/*.js", "client/app.js", "client/serve.js", "client/train.js", "scripts/*.js"]
+}

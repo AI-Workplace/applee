@@ -1,7 +1,7 @@
 {
   "name": "applee",
-  "version": "2.0.0",
-  "description": "A tiny neural network you train on your own text, with a chat UI",
+  "version": "3.0.0",
+  "description": "A tiny neural network you train on your own text, with a chat screen on top",
   "private": true,
   "engines": {
     "node": ">=18"
@@ -9,10 +9,27 @@
   "scripts": {
     "train": "node server/train.js",
     "eval": "node server/eval.js",
+    "testset": "node server/testset.js",
+    "compare": "node server/compare.js",
+    "ask": "node server/ask.js",
+    "user": "node server/user.js",
+    "bench": "node server/bench.js",
+    "gradcheck": "node server/gradcheck.js",
     "server": "node server/server.js",
     "client": "node client/serve.js",
     "dev": "node scripts/dev.js",
     "test": "cd server && node --test",
-    "css": "npx tailwindcss@3.4.17 -c client/tailwind.config.js -i client/input.css -o client/tailwind.css --minify"
-  }
+    "css": "npx tailwindcss@3.4.17 -c client/tailwind.config.js -i client/input.css -o client/tailwind.css --minify",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "check": "npm run lint && npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "@types/node": "^26.0.0",
+    "eslint": "^10.17.0",
+    "@eslint/js": "^10.0.1",
+    "globals": "^17.15.1"
+  },
+  "license": "UNLICENSED"
 }

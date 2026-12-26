@@ -14,7 +14,7 @@ function forward(m, x) {
 // One step of backpropagation and gradient descent, with a small pull towards zero (weight decay)
 function learn(m, x, target, lr, decay) {
   const { h, p } = forward(m, x);
-  const d = p.map((v, k) => v - (k === target));
+  const d = p.map((v, k) => v - (k === target ? 1 : 0));
   const dh = h.map((v, j) => (1 - v * v) * d.reduce((s, dk, k) => s + dk * m.V[k][j], 0));
   m.V.forEach((v, k) => { h.forEach((hj, j) => { v[j] -= lr * (d[k] * hj + decay * v[j]); }); m.c[k] -= lr * d[k]; });
   x.forEach(i => dh.forEach((g, j) => { m.W[i][j] -= lr * (g + decay * m.W[i][j]); }));

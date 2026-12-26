@@ -1,6 +1,10 @@
 'use strict';
-const API = (window.APPLEE_API || 'http://localhost:3000').replace(/\/$/, '');
-const $ = id => document.getElementById(id), sleep = ms => new Promise(r => setTimeout(r, ms));
+const API = (/** @type {any} */ (window).APPLEE_API || 'http://localhost:3000').replace(/\/$/, '');
+/** @type {(id: string) => any} */
+const $ = id => document.getElementById(id);
+
+// The API key, if one was saved on the training page. It is sent with every request.
+const auth = () => { let k = null; try { k = localStorage.getItem('applee.key'); } catch { /* storage blocked */ } return k ? { Authorization: 'Bearer ' + k } : {}; };
 
 /* ---------- small helpers ---------- */
 const ICON = {
@@ -14,7 +18,9 @@ const ICON = {
   more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>' };
 // RxCross2 from react-icons/rx (Radix Icons, MIT licence), copied as plain SVG because this page has no React
 const SOLID = { cross: ['0 0 15 15', 'M10.9688 3.21871C11.1933 2.99416 11.5567 2.99416 11.7813 3.21871C12.0056 3.44328 12.0057 3.80673 11.7813 4.03121L8.31251 7.49996L11.7813 10.9687L11.8555 11.0586C12.0026 11.2817 11.9777 11.5848 11.7813 11.7812C11.5849 11.9776 11.2818 12.0026 11.0586 11.8554L10.9688 11.7812L7.50001 8.31246L4.03126 11.7812C3.80677 12.0057 3.44332 12.0056 3.21876 11.7812C2.99421 11.5567 2.99421 11.1933 3.21876 10.9687L6.68751 7.49996L3.21876 4.03121L3.14454 3.94137C2.99723 3.71819 3.0223 3.41517 3.21876 3.21871C3.41522 3.02225 3.71823 2.99719 3.94141 3.14449L4.03126 3.21871L7.50001 6.68746L10.9688 3.21871Z'] };
-function icon(name, { flip, size, cls } = {}) {
+/** @param {string} name @param {{ flip?: boolean, size?: number, cls?: string }} [opts] */
+function icon(name, opts = {}) {
+  const { flip, size, cls } = opts;
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), solid = SOLID[name];
   s.setAttribute('class', 'i' + (solid ? ' solid' : '') + (cls ? ' ' + cls : '')); s.setAttribute('viewBox', solid ? solid[0] : '0 0 24 24');
   s.innerHTML = solid ? `<path d="${solid[1]}" fill="currentColor"/>` : ICON[name];
@@ -24,8 +30,8 @@ function icon(name, { flip, size, cls } = {}) {
 }
 function el(tag, text = '', cls = '') { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; }
 function logo(cls) { const i = document.createElement('img'); i.src = 'logo.png'; i.alt = ''; i.className = cls; return i; }
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-function ago(iso) { const m = Math.round((Date.now() - new Date(iso)) / 60000); return !iso ? '' : m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; }
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or blocked: carry on without saving */ } } };
+function ago(iso) { const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000); return !iso ? '' : m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; }
 let toastTimer;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 3500); }
 
@@ -57,27 +63,29 @@ const save = () => store.set('applee.chats', chats);
 
 /* ---------- server connection ---------- */
 async function loadModels() {
-  try { models = await (await fetch(API + '/models')).json(); } catch { models = []; }
+  try { models = await (await fetch(API + '/v1/models', { headers: auth() })).json(); } catch { models = []; }
+  if (!Array.isArray(models)) models = [];
   if (!models.some(m => m.name === chosen)) chosen = models[0]?.name || null;
   const cur = models.find(m => m.name === chosen);
-  $('pick').replaceChildren(el('span', chosen || 'No trained model', 'font-medium', ), ...(cur ? [el('span', `${cur.items} items`, 'opacity-70')] : []), icon('chevD', { size: 16 }));
+  $('pick').replaceChildren(el('span', chosen || 'No trained model', 'font-medium', ), ...(cur ? [el('span', cur.generated ? 'generated text' : `${cur.items} items`, 'opacity-70')] : []), icon('chevD', { size: 16 }));
   $('menu').replaceChildren(el('div', 'Models', 'px-3 pt-1.5 pb-1 text-xs soft'), ...(models.length ? models.map(m => {
     const b = el('button', '', 'flex items-start gap-3 w-full text-left px-3 py-2 rounded-lg hv'); b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', m.name === chosen);
     const t = el('div', '', 'flex-1 min-w-0'); t.append(el('div', m.name, 'text-sm font-medium'),
-      el('div', `${m.items} items · ${m.words} words${m.recall != null ? ` · ${m.recall}% self-check` : ''}`, 'text-xs soft'), m.trainedAt ? el('div', `Trained ${ago(m.trainedAt)}`, 'text-xs soft') : '');
+      el('div', m.generated ? 'Language model. Writes new text and can be wrong.' : `${m.items} items · ${m.words} words${typeof m.recall === 'number' ? ` · ${m.recall}% self-check` : ''}`, 'text-xs soft'), m.trainedAt ? el('div', `Trained ${ago(m.trainedAt)}`, 'text-xs soft') : '');
     b.append(t, m.name === chosen ? icon('check', { cls: 'mt-0.5', size: 16 }) : el('span', '', 'w-4'));
     b.onclick = () => { chosen = m.name; localStorage.setItem('applee.model', chosen); $('menu').classList.add('hidden'); loadModels(); };
     return b;
   }) : [el('div', 'Run npm run train to create weights.', 'p-2 text-sm soft')]));
+  $('footNote').textContent = cur?.generated ? 'This model writes new text and can make things up. Double-check its answers.' : 'Applee only knows what you trained it on. Double-check its answers.';
   renderChips();
 }
 async function ping() {
-  let ok = false, count = 0;
-  try { const r = await fetch(API + '/health', { signal: AbortSignal.timeout(3000) }); ok = r.ok; count = (await r.json()).models; } catch {}
+  let ok = false, count = 0, denied = false;
+  try { const r = await fetch(API + '/v1/models', { headers: auth(), signal: AbortSignal.timeout(3000) }); ok = r.ok; denied = r.status === 401; if (ok) count = (await r.json()).length; } catch { /* server not reachable */ }
   if (ok && (!online || count !== models.length)) await loadModels();
   online = ok;
   $('dot').style.background = ok ? '#3a9a5b' : '#c8372d';
-  $('status').textContent = ok ? `Online · ${count} ${count === 1 ? 'model' : 'models'}` : 'Server offline';
+  $('status').textContent = ok ? `Online · ${count} ${count === 1 ? 'model' : 'models'}` : denied ? 'API key not accepted' : 'Server offline';
 }
 
 /* ---------- messages: only the row that changed is redrawn ---------- */
@@ -103,11 +111,13 @@ function view(m, chat, animate) {
   if (!m.pending && !m.streaming) {
     const a = el('div', '', 'flex items-center gap-1 soft mt-3');
     const mk = (n, label, fn, flip) => { const b = el('button', '', 'p-2 rounded-lg hv'); b.ariaLabel = label; b.title = label; b.append(icon(n, { flip })); b.onclick = () => fn(b); return b; };
-    a.append(mk('copy', 'Copy', b => navigator.clipboard.writeText(m.text).then(() => { b.style.color = 'var(--accent)'; toast('Copied'); })),
-      mk('up', 'Good answer', b => { b.style.color = 'var(--accent)'; toast('Thanks for the feedback'); }),
-      mk('up', 'Bad answer', b => { b.style.color = 'var(--accent)'; toast('Thanks for the feedback'); }, true),
+    const up = mk('up', 'Good answer', () => rate(m, 'up')), down = mk('up', 'Bad answer', () => rate(m, 'down'), true);
+    if (m.rating === 'up') up.style.color = 'var(--accent)'; if (m.rating === 'down') down.style.color = 'var(--accent)';
+    // ratings are used to train the app's own models, so generated answers have none
+    a.append(mk('copy', 'Copy', b => navigator.clipboard.writeText(m.text).then(() => { b.style.color = 'var(--accent)'; toast('Copied'); })), ...(m.generated ? [] : [up, down]),
       mk('retry', 'Retry', () => { if (busy) return; const i = chat.messages.indexOf(m); chat.messages.splice(i); renderMessages(); ask(chat, chat.messages[i - 1].text); }));
     if (m.confidence) a.append(el('span', m.confidence + '% match', 'ml-3 text-xs'));
+    if (m.generated) a.append(el('span', 'Generated by a language model. It may be wrong.', 'ml-3 text-xs'));
     row.append(a);
   }
   return row;
@@ -127,6 +137,16 @@ function renderMessages() {
   if (fresh || near) box.scrollTop = box.scrollHeight;
 }
 const touch = m => { dirty.add(m); renderMessages(); };
+
+// thumbs up / down are sent to the server, and `npm run train -- --feedback` learns from the thumbs up
+async function rate(m, rating) {
+  if (m.rating === rating || !m.q) return;
+  try {
+    const res = await fetch(API + '/v1/feedback', { method: 'POST', headers: auth(), body: JSON.stringify({ model: m.model, question: m.q, answer: m.text, rating }) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error?.message || 'failed');
+    m.rating = rating; save(); touch(m); toast(rating === 'up' ? 'Thanks. Applee can learn from this at the next training run.' : 'Thanks for letting Applee know.');
+  } catch (e) { toast('Could not save feedback: ' + e.message); }
+}
 
 /* ---------- the rest of the screen ---------- */
 function renderChips() {
@@ -176,12 +196,12 @@ function setBusy(b) {
 
 async function ask(chat, q) {
   setBusy(true);
-  const m = { pending: true, status: 'Thinking…', steps: [], text: '' };
+  const m = { pending: true, status: 'Thinking…', steps: [], text: '', q, model: chosen };
   chat.messages.push(m); renderMessages(); renderHistory();
   const t0 = Date.now(); abort = new AbortController();
   try {
-    const res = await fetch(API + '/chat', { method: 'POST', body: JSON.stringify({ message: q, model: chosen }), signal: abort.signal });
-    if (!res.ok) { m.error = true; m.text = (await res.json().catch(() => ({}))).error || 'Something went wrong.'; }
+    const res = await fetch(API + '/v1/chat', { method: 'POST', headers: auth(), body: JSON.stringify({ message: q, model: chosen }), signal: abort.signal });
+    if (!res.ok) { m.error = true; m.text = (await res.json().catch(() => ({}))).error?.message || 'Something went wrong.'; }
     else {
       const reader = res.body.getReader(), dec = new TextDecoder(); let buf = '';
       for (;;) {
@@ -193,7 +213,7 @@ async function ask(chat, q) {
           const ev = /^event: (\w+)/m.exec(block)?.[1], data = JSON.parse(/^data: (.*)$/m.exec(block)[1]);
           if (ev === 'step') { m.steps.push(data); m.status = data; }
           else if (ev === 'token') { m.pending = false; m.streaming = true; m.text += data; }
-          else if (ev === 'done') m.confidence = data.confidence;
+          else if (ev === 'done') { m.confidence = data.confidence; m.answered = data.answered; m.generated = data.generated; }
           if (chat === current) touch(m);
         }
       }
@@ -227,7 +247,7 @@ $('input').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isCompo
 $('toggle').onclick = () => setSide($('side').classList.contains('hidden'));
 $('backdrop').onclick = () => setSide(false);
 $('newChat').onclick = newChat;
-$('search').oninput = e => { filter = e.target.value.trim().toLowerCase(); $('clearSearch').hidden = !e.target.value; renderHistory(); };
+$('search').oninput = e => { const v = /** @type {HTMLInputElement} */ (e.target).value; filter = v.trim().toLowerCase(); $('clearSearch').hidden = !v; renderHistory(); };
 $('clearSearch').onclick = () => { $('search').value = ''; $('search').dispatchEvent(new Event('input')); $('search').focus(); };
 $('pick').onclick = () => $('menu').classList.toggle('hidden');
 $('more').onclick = () => $('moreMenu').classList.toggle('hidden');
@@ -237,8 +257,9 @@ $('retrain').onclick = () => toast('Run npm run train in your terminal. The chat
 $('down').onclick = () => $('messages').scrollTo({ top: $('messages').scrollHeight, behavior: 'smooth' });
 $('messages').onscroll = () => { const b = $('messages'); $('down').hidden = b.scrollHeight - b.scrollTop - b.clientHeight < 200; };
 document.addEventListener('click', e => {
-  if (!$('pickWrap').contains(e.target)) $('menu').classList.add('hidden');
-  if (!$('titleWrap').contains(e.target)) $('moreMenu').classList.add('hidden');
+  const t = /** @type {Node} */ (e.target);
+  if (!$('pickWrap').contains(t)) $('menu').classList.add('hidden');
+  if (!$('titleWrap').contains(t)) $('moreMenu').classList.add('hidden');
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { $('menu').classList.add('hidden'); $('moreMenu').classList.add('hidden'); if (busy) abort?.abort(); }

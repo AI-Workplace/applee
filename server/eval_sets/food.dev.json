@@ -1,0 +1,26 @@
+{
+  "paraphrases": [
+    {"q":"what is the method for preparing rice","answer":"Boil it in water for about 15 minutes, until the grains are soft."},
+    {"q":"steps to make boiled rice","answer":"Boil it in water for about 15 minutes, until the grains are soft."},
+    {"q":"how long should rice boil","answer":"Boil it in water for about 15 minutes, until the grains are soft."},
+    {"q":"how to brew a cup of tea","answer":"Steep tea leaves in hot water for three to five minutes."},
+    {"q":"how long should tea steep","answer":"Steep tea leaves in hot water for three to five minutes."},
+    {"q":"what is the method for preparing tea","answer":"Steep tea leaves in hot water for three to five minutes."},
+    {"q":"tell me about mangoes","answer":"A mango is a sweet tropical fruit."},
+    {"q":"what kind of food is a mango","answer":"A mango is a sweet tropical fruit."},
+    {"q":"is mango a fruit","answer":"A mango is a sweet tropical fruit."},
+    {"q":"which ingredient gives dishes heat","answer":"**Chilli** makes food spicy. Common kinds:\n- green chilli\n- red chilli"},
+    {"q":"why is some food so hot to eat","answer":"**Chilli** makes food spicy. Common kinds:\n- green chilli\n- red chilli"},
+    {"q":"what adds spiciness to a dish","answer":"**Chilli** makes food spicy. Common kinds:\n- green chilli\n- red chilli"}
+  ],
+  "offTopic": [
+    "how do i cook pasta",
+    "how do i make coffee",
+    "what is a papaya",
+    "what makes food salty",
+    "how to bake a cake",
+    "where do mangoes grow",
+    "how much does rice cost",
+    "is tea bad for sleep"
+  ]
+}

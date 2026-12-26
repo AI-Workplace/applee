@@ -1,0 +1,67 @@
+# docker compose up --build   then open http://localhost:5173
+# The LLM services are optional and only start when asked for: see llm/README.md.
+services:
+  server:
+    build: { context: ., dockerfile: Dockerfile }
+    ports: ["3000:3000"]
+    environment:
+      CORS_ORIGIN: http://localhost:5173
+      LLM_URL: ${LLM_URL:-}   # set to http://llm:8765 to offer the fine-tuned model
+    volumes:
+      - ./server/weights:/app/server/weights   # retrain on your machine, the container picks it up
+      - ./server/data:/app/server/data         # feedback is saved here
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 512M }
+
+  client:
+    build: { context: ., dockerfile: Dockerfile.client }
+    ports: ["5173:5173"]
+    environment:
+      API_URL: http://localhost:3000
+    depends_on:
+      server: { condition: service_healthy }
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 128M }
+
+  # docker compose --profile train run --rm llm-train     (needs an NVIDIA GPU)
+  llm-train:
+    profiles: [train]
+    build: { context: ., dockerfile: llm/Dockerfile }
+    image: applee-llm
+    command: ["sh", "-c", "python llm/data.py && python llm/train.py"]
+    volumes:
+      - ./llm/out:/app/llm/out
+      - huggingface:/root/.cache/huggingface
+    shm_size: 2gb
+    deploy:
+      resources:
+        limits: { memory: 16G }
+        reservations:
+          devices:
+            - { driver: nvidia, count: 1, capabilities: [gpu] }
+
+  # LLM_URL=http://llm:8765 docker compose --profile llm up --build   (after training)
+  llm:
+    profiles: [llm]
+    build: { context: ., dockerfile: llm/Dockerfile }
+    image: applee-llm
+    # no published port: only the app's server can reach it, inside the compose network
+    command: ["python", "llm/serve.py", "--host", "0.0.0.0"]
+    volumes:
+      - ./llm/out:/app/llm/out
+      - huggingface:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/health', timeout=3)"]
+      interval: 30s
+      start_period: 300s   # the first start downloads the base model
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: { memory: 8G }
+
+volumes:
+  huggingface:
