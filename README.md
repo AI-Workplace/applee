@@ -245,15 +245,6 @@ A subword tokenizer and transformer encoder, written from scratch, were compared
 
 ## Learning From Feedback
 
-```mermaid
-flowchart LR
-  A[Thumbs up in the chat] --> B[POST /v1/feedback]
-  B --> C[(data/feedback/model.jsonl)]
-  C --> D["npm run train -- --feedback"]
-  D --> E[New question added to that answer]
-  E --> F[Model card records how many]
-```
-
 A thumbs-up saves the question and the answer it was given. `npm run train -- --feedback` adds each new question as another way to reach that answer, and ignores duplicates and answers that no longer exist. A thumbs-down is recorded (and counted in `/metrics`) but not used for training yet. Feedback files are git-ignored because they contain what people asked.
 
 <br/>
@@ -321,14 +312,6 @@ Fonts: Claude's own fonts can't be included, so Applee ships two free look-alike
 <br/>
 
 ## Architecture
-
-```mermaid
-flowchart LR
-  UI[Chat screen] -- "/v1/chat (SSE)" --> HTTP[http]
-  HTTP --> ML[ml] --> CORE[core]
-  HTTP --> INFRA[infra]
-  INFRA --> W[(weights + model card)]
-```
 
 Dependencies point inwards: `core` (pure functions) imports nothing, `ml` imports `core`, `infra` and `http` import both, and `bootstrap.js` is the one place that connects everything. The full picture, the request journey and the model life cycle are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and these design decisions are recorded in [docs/adr](docs/adr):
 
@@ -438,31 +421,6 @@ Beyond the differences from a large model shown below:
 | Can answer almost anything | Answers only what it was trained on, and says so otherwise |
 
 Applee is for **learning how this works** and for showing an end-to-end machine learning project: data, training, evaluation, serving, monitoring and feedback.
-
-<br/>
-
-## Project Layout
-
-```
-package.json                 every command above
-docs/                        ARCHITECTURE.md, openapi.yaml, adr/ (decision records)
-server/
-  server.js                  entry point (start, shut down cleanly)
-  train.js  eval.js  ask.js  bench.js
-  src/core/                  text, nn, bm25, fusion, metrics (pure, no I/O)
-  src/ml/                    trainer, engine, reply, split, feedback, constants
-  src/infra/                 model store, feedback store, rate limiter, logger, metrics
-  src/http/                  app (routes), errors, sse
-  src/config.js  bootstrap.js
-  test/                      the automatic tests
-  data/<name>.txt            your training text
-  weights/<name>.json        trained models, each with a model card
-client/                      index.html  app.js  style.css  tailwind.css  serve.js  fonts/
-scripts/dev.js               runs server and client together
-Dockerfile  Dockerfile.client  docker-compose.yml  render.yaml  .github/workflows/ci.yml
-k8s/                         Kubernetes files
-llm/                         optional: fine-tune a language model (Python)
-```
 
 <br/>
 
